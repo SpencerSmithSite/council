@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:council/src/theme/palette.dart';
-import 'package:council/src/theme/quiet.dart';
-import 'package:council/src/theme/themes.dart';
+
+import 'support/theme_palettes.dart';
 
 /// Two colours in every palette are load-bearing and easy to get silently
 /// wrong: the hairline that divides one list row from the next, and the
@@ -21,28 +20,8 @@ import 'package:council/src/theme/themes.dart';
 /// arithmetically, and because the failure mode is not a crash — it is a screen
 /// that looks merely flat, or a subtitle that is merely hard to read.
 void main() {
-  final community = <String, AppPalette>{
-    for (final t in kNamedThemes) ...{
-      '${t.label} (dark)': t.dark,
-      '${t.label} (light)': t.light,
-    },
-    for (final a in QuietAccent.values) ...{
-      'Quiet ${a.label} (dark)': quietTheme(a).dark,
-      'Quiet ${a.label} (light)': quietTheme(a).light,
-    },
-  };
-
-  final platform = <String, AppPalette>{
-    'Apple (dark)': applePalette(Brightness.dark),
-    'Apple (light)': applePalette(Brightness.light),
-    'Fluent (dark)': fluentPalette(Brightness.dark),
-    'Fluent (light)': fluentPalette(Brightness.light),
-    'Material (dark)': materialPalette(Brightness.dark),
-    'Material (light)': materialPalette(Brightness.light),
-  };
-
   group('a separator is visible against what it divides', () {
-    community.forEach((name, palette) {
+    communityPalettes.forEach((name, palette) {
       test(name, () {
         // Both backgrounds, because this colour is the hairline between cells
         // (drawn on `surface`) and also `outline` — the border of a card, which
@@ -61,7 +40,7 @@ void main() {
   });
 
   group('a secondary label is readable', () {
-    community.forEach((name, palette) {
+    communityPalettes.forEach((name, palette) {
       test(name, () {
         final text = palette.scheme.onSurface;
         for (final bg in [palette.scheme.surface, palette.groupedBackground]) {
@@ -85,7 +64,7 @@ void main() {
   });
 
   group('a secondary label still reads as secondary', () {
-    community.forEach((name, palette) {
+    communityPalettes.forEach((name, palette) {
       test(name, () {
         // The floor lifts a dim subtext toward the text colour, and the failure
         // mode of lifting too far is a subtitle indistinguishable from its own
@@ -105,9 +84,8 @@ void main() {
     // stroke at 1.19:1; matching what the OS actually draws is the entire
     // objective of these three, and a floor that overrode it would make the app
     // look less native rather than more.
-    platform.forEach((name, palette) {
+    platformPalettes.forEach((name, palette) {
       test(name, () {
-        expect(palette.separator, isNotNull);
         expect(contrastRatio(palette.secondaryLabel, palette.scheme.surface),
             greaterThan(1.0),
             reason: 'a sanity check only — these values are transcriptions, '

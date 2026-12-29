@@ -135,32 +135,12 @@ public struct ResolvedPalette: Sendable, Hashable {
         let rule = PaletteDerivation.legibleSeparator(v.separator, surface: v.surface, bg: v.bg, text: v.text)
         let secondaryText = PaletteDerivation.legibleSecondaryLabel(v.subtext, surface: v.surface, bg: v.bg, text: v.text)
 
-        self.brightness = brightness
-        primary = v.accent
-        onPrimary = v.onAccent
-        secondary = v.accent
-        onSecondary = v.onAccent
-        error = err
-        onError = .white
-        primaryContainer = accentPair.container
-        onPrimaryContainer = accentPair.on
-        secondaryContainer = accentPair.container
-        onSecondaryContainer = accentPair.on
-        errorContainer = errPair.container
-        onErrorContainer = errPair.on
-        surface = v.surface
-        onSurface = v.text
-        onSurfaceVariant = secondaryText
-        surfaceContainerLowest = v.bg
-        surfaceContainerLow = v.surface
-        surfaceContainer = v.surface
-        surfaceContainerHigh = v.surface2
-        surfaceContainerHighest = v.surface2
-        outline = rule
-        outlineVariant = rule
-        groupedBackground = v.bg
-        separator = rule
-        secondaryLabel = secondaryText
+        self.init(brightness: brightness, primary: v.accent, onPrimary: v.onAccent,
+                  error: err, onError: .white, accentPair: accentPair, errorPair: errPair,
+                  surface: v.surface, onSurface: v.text, onSurfaceVariant: secondaryText,
+                  surfaceContainerLowest: v.bg, surfaceContainerHigh: v.surface2,
+                  surfaceContainerHighest: v.surface2, outline: rule,
+                  groupedBackground: v.bg, separator: rule, secondaryLabel: secondaryText)
     }
 
     /// Memberwise, for the platform palette.
