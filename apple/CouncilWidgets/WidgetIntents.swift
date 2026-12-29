@@ -21,21 +21,24 @@ struct MarkTodayReadIntent: AppIntent {
     @Parameter(title: "Revision")
     var revision: String
 
+    /// The plan chosen for the widget when it was drawn, if one was.
+    @Parameter(title: "Chosen Plan")
+    var chosenPlanID: String?
+
     init() {}
 
-    init(planID: String, day: Int, revision: String) {
+    init(planID: String, day: Int, revision: String, chosenPlanID: String?) {
         self.planID = planID
         self.day = day
         self.revision = revision
+        self.chosenPlanID = chosenPlanID
     }
 
     func perform() async throws -> some IntentResult {
         // Only a day actually marked counts as read: a button left on screen
-        // for a plan stopped or begun again in the app marks nothing, and
-        // nor does one drawn before midnight, whose day is no longer today's.
-        let store = ReadingPlanStore(defaults: AppGroup.defaults)
-        if store.plans().first(where: { $0.id == planID })?.day(on: .now) == day,
-           store.markRead(planID, day: day, revision: revision) {
+        // that a new one there would no longer match marks nothing.
+        if ReadingPlanStore(defaults: AppGroup.defaults)
+            .markFollowed(planID, chosen: chosenPlanID, day: day, revision: revision) {
             ReadingLogStore().record()
             // Before the app is told, so that its own say on the reminders,
             // if it is running, comes last.
@@ -113,6 +116,6 @@ struct PlanQuery: EntityQuery {
     }
 
     func defaultResult() async -> PlanEntity? {
-        WidgetData.plan(id: nil, in: WidgetData.plans()).map(PlanEntity.init)
+        ReadingPlan.followed(in: WidgetData.plans(), chosen: nil).map(PlanEntity.init)
     }
 }

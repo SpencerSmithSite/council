@@ -183,7 +183,8 @@ struct TodayEntryView: View {
             QuietWidget(entry) { palette in
                 TodayReadingView(plan: entry.plan, small: false, palette: palette) {
                     if let plan = entry.plan, let day = plan.dayToMark {
-                        Button(intent: MarkTodayReadIntent(planID: plan.plan.id, day: day, revision: plan.plan.revision)) {
+                        Button(intent: MarkTodayReadIntent(planID: plan.plan.id, day: day, revision: plan.plan.revision,
+                                                           chosenPlanID: entry.chosenPlanID)) {
                             MarkTodayLabel(palette: palette)
                         }
                         .buttonStyle(.plain)
