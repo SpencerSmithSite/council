@@ -120,7 +120,12 @@ async function underReview(env: Env, deps: Deps, tx: AppStoreTransaction, signed
   return build;
 }
 
-async function checkedTransaction(env: Env, deps: Deps, signed: string, signedApp?: string): Promise<CheckedTransaction> {
+async function checkedTransaction(
+  env: Env,
+  deps: Deps,
+  signed: string,
+  { signedApp, inNotice = false }: { signedApp?: string; inNotice?: boolean } = {},
+): Promise<CheckedTransaction> {
   let tx: AppStoreTransaction;
   try {
     tx = await verifyAppStoreJws<AppStoreTransaction>(signed, deps.appStoreRootFingerprint, new Date(deps.now()));
@@ -130,6 +135,10 @@ async function checkedTransaction(env: Env, deps: Deps, signed: string, signedAp
   if (tx.bundleId !== env.APPLE_BUNDLE_ID) throw new HttpError(400, "bad_transaction", "That purchase is for another app.");
   // Apple always names the environment, so one that names none is refused too.
   if (tx.environment && list(env.APPSTORE_ENVIRONMENTS).includes(tx.environment)) return { tx, reviewBuild: null };
+  // A Sandbox refund in a notice can only take a plan away, so it needs no
+  // build. Kept even if the purchase hasn't come yet, so it can't come after
+  // and count.
+  if (inNotice && tx.environment === "Sandbox" && tx.revocationDate) return { tx, reviewBuild: null };
   const build = await underReview(env, deps, tx, signedApp);
   if (!build) throw new HttpError(400, "bad_transaction", "Purchases from that App Store environment are not accepted.");
   return { tx, reviewBuild: build };
@@ -155,7 +164,7 @@ async function upsertSubscription(db: D1Database, { tx, reviewBuild }: CheckedTr
                         WHEN excluded.expires_at = subscriptions.expires_at THEN MAX(excluded.revoked, subscriptions.revoked)
                         ELSE subscriptions.revoked END,
          environment = excluded.environment,
-         review_build = excluded.review_build,
+         review_build = COALESCE(excluded.review_build, subscriptions.review_build),
          updated_at = excluded.updated_at`,
     )
     .bind(
@@ -216,7 +225,7 @@ export async function postTransaction(
   session: Session | null,
   signedApp?: string,
 ): Promise<{ token?: string; userId: string } | { signInRequired: true }> {
-  const checked = await checkedTransaction(env, deps, signedTransaction, signedApp);
+  const checked = await checkedTransaction(env, deps, signedTransaction, { signedApp });
   const { tx } = checked;
   if (!featuresFor(tx.productId)) throw new HttpError(400, "unknown_product", "That product is not a Council plan.");
   const db = env.DB;
@@ -266,9 +275,10 @@ export async function handleNotification(env: Env, deps: Deps, signedPayload: st
   }
   const signed = notice.data?.signedTransactionInfo;
   if (!signed || notice.data?.bundleId !== env.APPLE_BUNDLE_ID) return;
-  // A notice says nothing of the build, so a reviewer's purchase never comes this
-  // way: the app sends each renewal itself.
-  const checked = await checkedTransaction(env, deps, signed);
+  // From Sandbox only a refund counts here. A notice doesn't come from the
+  // reviewer's own copy of the app, so it never gives a plan: the app sends
+  // each purchase and renewal itself.
+  const checked = await checkedTransaction(env, deps, signed, { inNotice: true });
   if (!featuresFor(checked.tx.productId)) return;
   await upsertSubscription(env.DB, checked, deps.now());
 }

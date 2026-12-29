@@ -401,6 +401,61 @@ describe("App Store purchases", () => {
       expect(await kept(tx)).toBe(0);
     });
 
+    describe("when a practice purchase is refunded", () => {
+      const notice = async (tx: ReturnType<typeof transaction> & { revocationDate?: number }, env = reviewing()) =>
+        call(deps, "POST", "/v1/appstore/notifications", {
+          body: { signedPayload: await signer.sign({ notificationType: "REFUND", data: { bundleId: tx.bundleId, environment: "Sandbox", signedTransactionInfo: await signer.sign(tx) } }) },
+          env,
+        });
+      const refunded = { revocationDate: clock.now };
+
+      it("ends the plan, and sending the purchase again doesn't bring it back", async () => {
+        const p = practice();
+        const { token } = (await send(p)).body;
+        expect((await notice({ ...p.tx, ...refunded })).status).toBe(200);
+        expect(await plan(token, reviewing())).toMatchObject({ ai: false, sync: false });
+        expect((await send(p)).body.plan.ai).toBe(false);
+        // A new period, bought in the build under review, counts again.
+        const later = { ...p.tx, transactionId: "again", expiresDate: p.tx.expiresDate + 864e5 };
+        expect((await send({ ...p, tx: later })).body.plan.ai).toBe(true);
+      });
+
+      it("ends it for good when the refund comes while the review is off, or before the purchase", async () => {
+        const p = practice();
+        const { token } = (await send(p)).body;
+        expect((await notice({ ...p.tx, ...refunded }, testEnvWith())).status).toBe(200);
+        expect((await plan(token, reviewing())).ai).toBe(false);
+        const early = practice();
+        await notice({ ...early.tx, ...refunded });
+        expect((await send(early)).body.plan.ai).toBe(false);
+      });
+
+      it("keeps the period in use when an earlier one is refunded", async () => {
+        const p = practice({}, { expiresDate: clock.now + 5 * 60_000 });
+        const { token } = (await send(p)).body;
+        await send({ ...p, tx: { ...p.tx, transactionId: "r2", expiresDate: clock.now + 10 * 60_000 } });
+        expect((await notice({ ...p.tx, ...refunded })).status).toBe(200);
+        expect((await plan(token, reviewing())).ai).toBe(true);
+      });
+
+      it("ends it when the app sends the refund too", async () => {
+        const p = practice();
+        await send(p);
+        expect((await send({ ...p, tx: { ...p.tx, ...refunded } })).body.plan.ai).toBe(false);
+      });
+
+      it("gives a tester nothing", async () => {
+        const p = practice({ applicationVersion: "15" });
+        await notice({ ...p.tx, ...refunded });
+        expect((await send(p)).status).toBe(400);
+        // Nor does a renewal in a notice, for a plan already let in.
+        const let_in = practice({}, { expiresDate: clock.now + 5 * 60_000 });
+        const { token } = (await send(let_in)).body;
+        expect((await notice({ ...let_in.tx, expiresDate: clock.now + 864e5 })).status).toBe(400);
+        expect(Date.parse((await plan(token, reviewing())).expires_at)).toBe(clock.now + 5 * 60_000);
+      });
+    });
+
     it("leaves real purchases as they were, with an app transaction or without", async () => {
       const p = practice({ receiptType: "Production", applicationVersion: "15" }, { environment: "Production" });
       const bought = await send(p);

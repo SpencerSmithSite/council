@@ -57,8 +57,9 @@ You need Node 22 and npm 11 (npm 10 fails on this dependency tree; use
      offer). Apple allows one per person per group.
    - Add the three tips as consumable in-app purchases.
    - Set App Store Server Notifications (Version 2) for Production to
-     `<worker address>/v1/appstore/notifications`. Leave Sandbox empty: its
-     notices are refused (*Practice purchases*, below).
+     `<worker address>/v1/appstore/notifications`, and for Sandbox to the same
+     address. From Sandbox only refunds are taken, which end a reviewer's plan
+     (*Apple's reviewers*, below); its other notices are refused.
    - Enrol in the App Store Small Business Program if you haven't (15%).
 6. **Sign-in.** Turn on the Sign in with Apple capability for the app's
    bundle id in the Apple developer portal. For Google,
@@ -100,8 +101,20 @@ AI's usual caps hold meanwhile. Both settings are empty in `wrangler.jsonc`, and
 should stay so: they are given on the command line, so any ordinary
 `npm run deploy` turns the review off.
 
-**The rule it rests on: never give the build under review to testers.** Whoever
-runs that build from TestFlight while the review is on gets a plan for nothing.
+A refund ends the plan too, whether the app or Apple's Sandbox notice brings it.
+A Sandbox notice can only take a plan away.
+
+**The rule it rests on: never give the build under review to testers.** This
+checks the build, not who the person is. Apple documents no way to tell a
+reviewer from a tester (looked for on 2026-12-29): both buy in Sandbox, and the fields that could tell their copies
+apart ([`appVersionID`](https://developer.apple.com/documentation/storekit/apptransaction/appversionid),
+[`appID`](https://developer.apple.com/documentation/storekit/apptransaction/appid))
+are empty there for both. So whoever runs that build from TestFlight, or from a
+copy signed by your developer team, while the review is on gets a plan for
+nothing. Taking a build back out of a TestFlight group isn't enough: those who
+have it
+[keep it](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/).
+If a tester ever had the build, upload a new one.
 
 **Before you submit**, once the app sells plans (it doesn't yet):
 
@@ -118,7 +131,8 @@ runs that build from TestFlight while the review is on gets a plan for nothing.
    npm run deploy -- --var APPSTORE_REVIEW_BUILD:<build> --var APPSTORE_REVIEW_UNTIL:<YYYY-MM-DD>
    ```
 
-5. Try it as a reviewer would: run `npx wrangler tail`, install that build from
+5. In App Store Connect, check that the build lists no group but your own and no
+   individual testers. Then try it as a reviewer would: run `npx wrangler tail`, install that build from
    TestFlight, buy a plan and use it. If the purchase is refused, the log says
    why ("Practice purchase refused while build …"). If it says that the purchase
    came from a different build than the one you installed, Apple is naming builds
