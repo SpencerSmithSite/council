@@ -611,10 +611,8 @@ class ReadingPace {
     for (final perDay in const [1, 2, 3, 5]) {
       if (perDay > count) continue;
       final days = (count + perDay - 1) ~/ perDay;
-      final noun = perDay == 1 ? unit : '${unit}s';
-      final amount = perDay == 1 ? 'One' : '$perDay';
-      byDays.putIfAbsent(days,
-          () => ReadingPace(days, '$amount $noun a day', _daysLabel(days)));
+      final label = perDay == 1 ? 'One $unit a day' : _aDay(count, days, unit);
+      byDays.putIfAbsent(days, () => ReadingPace(days, label, _daysLabel(days)));
     }
     for (final (days, name) in const [
       (365, 'In a year'),
