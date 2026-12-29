@@ -26,6 +26,12 @@ where the published packs have it.
 
 ## On the Mac
 
+**Already done for the next release:** `~/Programming/council/corpus-v24-draft-2`
+was built on 2026-12-28 from this branch at `54403543`, with the right title and
+Malachi's correction in it. A review built it twice more from the steps below, and
+all 60 packs and the manifest came out byte for byte the same. The steps are for a
+new build only.
+
 After the text corrections, in a checkout with this branch merged, start from a
 **copy** of the newest corrected corpus
 (`~/Programming/council/corpus-v24/assets/theology.db`, or a later one) as
@@ -61,7 +67,9 @@ below puts back the committed one. Uncommitted, the correction would be undone
 there without a word. So the first line stops if the file has changes:
 
 ```bash
-# LIVE is the corpus the live packs were built from, as in the text corrections.
+# LIVE is the corpus the live packs were built from, as in the text corrections:
+# this one until another release is published.
+LIVE=~/Programming/council/more-bibles/assets/theology.db
 git diff --quiet HEAD -- assets/theology.db.gz || { echo "commit theology.db.gz first"; false; } &&
 python3 tools/build_packs.py --unpublished &&
 python3 tools/build_packs.py --write --unpublished --previous-db "$LIVE" &&
@@ -86,7 +94,8 @@ After publishing, the website's catalogue: `tools/export_catalogue.py`.
 
 ## Draft 382, author pages
 
-Once both are in, take `"Theodotus"` out of `tools/data/author_descriptions.json`:
+382 adds `tools/data/author_descriptions.json`, which isn't on this branch. Once
+both are in, take `"Theodotus"` out of it:
 its note explains the wrong credit, and nobody would be listed under that name.
 Until the catalogue is built again the app still lists Theodotus, so take it out in
 the same step. Clement's own note can stay as it is.
@@ -115,6 +124,9 @@ the same step. Clement's own note can stay as it is.
 - Searching the Library for *Excerpts* or *Eclogues* finds it. Searching for
   *Theodotus* no longer does: the apps have no way to keep a second author name.
   Nor does *prophetic*, on purpose (`SOURCES.md` says why).
+- **Ask is the same.** "What do the Excerpts of Theodotus say?" found this work
+  before and no longer does, in either app, and "the Prophetic Eclogues" doesn't
+  name it. "What does Clement say in the Eclogues?" does.
 - If this work's passages ever get new ids, notes saved under the old title would
   go to Unplaced, as after any renaming (`UnitIdMigrations`).
 

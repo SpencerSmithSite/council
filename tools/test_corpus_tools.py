@@ -1117,8 +1117,12 @@ class Credits(unittest.TestCase):
         self.conn.execute("UPDATE sources SET author = ?", (self.entry["now"]["author"],))
         now = build_packs.assign_sources(self.conn, fragments)[876]
         self.assertEqual((was, now), ("f-fathers-rest", "f-clement-alexandria"))
-        recorded = json.loads(build_packs.LEDGER_PATH.read_text())["sources"]["876"]
-        self.assertIn(recorded.get("fragment"), (was, now))
+        # The id space is raised by the build that moves the work, which records
+        # the new pack in the same write. The new one without it would hide the
+        # move from that build.
+        ledger = json.loads(build_packs.LEDGER_PATH.read_text())
+        self.assertEqual(ledger["sources"]["876"].get("fragment"),
+                         was if ledger["idSpace"] < 5 else now)
         # Whoever has the old pack has the new one too, so nobody loses the work.
         for collection in collections:
             if was in collection["fragments"]:
