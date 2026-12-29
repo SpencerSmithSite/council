@@ -368,7 +368,7 @@ final class AskedSentence {
     }
 
     /// "Not Luther", "without comparing it to Luther", "instead of Luther".
-    private func isExcluded(_ name: Named) -> Bool {
+    func isExcluded(_ name: Named) -> Bool {
         if isNotAlone(name) { return false }
         var at = name.start - 1
         while true {

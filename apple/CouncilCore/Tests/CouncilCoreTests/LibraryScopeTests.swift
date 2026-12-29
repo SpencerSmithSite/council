@@ -284,6 +284,102 @@ private func fixture() throws -> DatabaseQueue {
         #expect(open.first?.isAskedAbout == false)
     }
 
+    @Test func aNamedBibleGivesThePassageAndTheAnswer() async throws {
+        let database = try fixtureWithScripture()
+        try await database.write { db in
+            try db.execute(sql: """
+                INSERT INTO sources (id, slug, title, author) VALUES
+                    (1803, 'the-holy-bible-webster-s-revision', 'The Holy Bible: Webster''s Revision', 'Noah Webster');
+                """)
+            let units = [
+                (901, 1803, "Romans 3", "28. Therefore we conclude, that a man."),
+                (902, 1803, "Genesis 6", "8. But Noah found grace."),
+                (903, 970, "Genesis 6", "8. But Noah found grace. Noah was just."),
+            ]
+            for (id, source, title, content) in units {
+                try db.execute(sql: """
+                    INSERT INTO content_units (id, source_id, sequence, title, content) VALUES (?, ?, ?, ?, ?)
+                    """, arguments: [id, source, id, title, content])
+                try db.execute(sql: "INSERT INTO content_fts (rowid, content, title) VALUES (?, ?, ?)",
+                               arguments: [id, content, title])
+            }
+        }
+        let retrieval = Retrieval(database: database)
+        func ids(_ question: String) async throws -> [Int] {
+            try await retrieval.searchForRAG(question, limit: 5).map(\.id)
+        }
+        let one = try await ids("What does Webster's Bible say in Romans 3:28?")
+        #expect(one.first == 901)
+        #expect(!one.contains(900))
+        #expect(try await Array(ids("Compare Romans 3:28 in the King James and Webster's Bible").prefix(2)) == [900, 901])
+        #expect(try await ids("Is Noah in Webster's Bible?") == [902])
+        #expect(try await ids("Is Noah in Webster\u{2019}s Bible?") == [902])
+        let asked = try await retrieval.searchForRAG(
+            "What did Aquinas say about grace and Romans 3:28 in Webster's Bible?", limit: 1)
+        #expect(asked.map(\.id) == [901, 200])
+        #expect(asked.first?.isAskedAbout == true)
+    }
+
+    @Test func aNamedBibleWithoutThePassageSaysSo() async throws {
+        let database = try fixtureWithScripture()
+        try await database.write { db in
+            try db.execute(sql: """
+                INSERT INTO sources (id, slug, title, author) VALUES
+                    (1803, 'the-holy-bible-webster-s-revision', 'The Holy Bible: Webster''s Revision', 'Noah Webster');
+                """)
+            for (id, source, title, content) in [
+                (901, 1803, "Romans 3", "28. Therefore we conclude, that a man."),
+                (902, 1803, "Genesis 7", "1. And John. 16. John 3."),
+                (903, 970, "John 3", "16. For God so loved the world."),
+            ] {
+                try db.execute(sql: """
+                    INSERT INTO content_units (id, source_id, sequence, title, content) VALUES (?, ?, ?, ?, ?)
+                    """, arguments: [id, source, id, title, content])
+                try db.execute(sql: "INSERT INTO content_fts (rowid, content, title) VALUES (?, ?, ?)",
+                               arguments: [id, content, title])
+            }
+        }
+        let retrieval = Retrieval(database: database)
+        func ids(_ question: String) async throws -> [Int] {
+            try await retrieval.searchForRAG(question, limit: 5).map(\.id)
+        }
+        let question = "What does Webster's Bible say in John 3:16?"
+        #expect(try await ids(question).isEmpty)
+        let absent = try #require(try await retrieval.passageNotFound(question))
+        #expect(absent == .init(passages: ["John 3:16"], bibles: ["Webster's Revision"]))
+        #expect(ChatText.passageNotFound(absent.passages, in: absent.bibles)
+            == "I couldn't find John 3:16 in Webster's Revision. Try another passage, or another Bible.")
+
+        // One it has is still shown, and the other Bible or an author answers.
+        let both = "What does Webster's Bible say in John 3:16 and Romans 3:28?"
+        #expect(try await ids(both).first == 901)
+        #expect(try await !ids(both).contains(903))
+        #expect(try await retrieval.passageNotFound(both) == nil)
+        #expect(try await ids("Compare John 3:16 in the King James and Webster's Bible").first == 903)
+        #expect(try await ids("What did Aquinas say about grace and John 3:16 in Webster's Bible?") == [200])
+
+        // Words found in another Bible are not shown for it, but in one that is
+        // named, or an author, they are.
+        let words = "\u{201C}For God so loved the world\u{201D}"
+        func held(_ question: String) async throws -> Int? {
+            try await AskQuoteCheck.lookup(question, in: retrieval)?.first?.id
+        }
+        #expect(try await held("John 3:16 in Webster's Bible; \(words)") == nil)
+        #expect(try await held("John 3:16 and Romans 3:28 in Webster's Bible; \(words)") == nil)
+        #expect(try await held("John 3:16, King James and Webster's Bible; \(words)") == 903)
+        #expect(try await held("Is \(words) in John 3:16?") == 903)
+        try await database.write { db in
+            try db.execute(sql: "UPDATE content_units SET content = 'Grace. For God so loved the world.' WHERE id = 200")
+            try db.execute(sql: "INSERT INTO content_fts(content_fts) VALUES ('rebuild')")
+        }
+        #expect(try await held("What did Aquinas say about \(words) in John 3:16 in Webster's Bible?") == 200)
+
+        // The King James answers for a Bible that isn't on the device.
+        try await database.write { try $0.execute(sql: "DELETE FROM content_units WHERE source_id = 1803") }
+        #expect(try await ids(question).first == 903)
+        #expect(try await retrieval.passageNotFound(question) == nil)
+    }
+
     @Test func aVerseAskedAboutKeepsItsPlaceWhenAQuotationIsLookedUp() async throws {
         let retrieval = Retrieval(database: try fixtureWithScripture())
         var rows = try await retrieval.searchForRAG("What did Aquinas say about Romans 3:28 and grace?", limit: 1)
