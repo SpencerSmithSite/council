@@ -23,8 +23,11 @@ Council of Trent's (PR 332, issue 331) were written into the same copy.
   moves.
 - The build asks for id space 5, so the packs go out with an app release. 10 packs
   change: `f-bible-geneva`, `f-calvin`, `f-spurgeon`, `f-aquinas`, `f-lutheran`,
-  `f-reformed`, `f-catholic`, `f-anglican`, `f-holiness` and `f-brethren`. The
-  other 50 are taken from the live release with their manifest entries.
+  `f-reformed`, `f-catholic`, `f-anglican`, `f-holiness` and `f-brethren`.
+  **With Clement's credit corrected it is 12**: `f-clement-alexandria` and
+  `f-fathers-rest` too, and those two only together, because a work moves from one
+  to the other (`docs/handoff-2026-12-28-clement-credit.md`). The other 48 are
+  taken from the live release with their manifest entries.
 
 What follows is the plan as it was written, but for *When they are published*,
 which is still to do.
@@ -200,6 +203,8 @@ Not part of this run: Captain decides when.
   two. A reader who marked its two sentences separately, in two colours, would then
   see both marks over the whole answer. No mark is lost or moves to other words, but
   settle it, in the text or in how both apps place a mark, before readers get it.
+  *Settled 2026-12-29: Captain was told of this and approved releasing it as it is
+  with 2026.12.29.*
 - As the next `corpus-vNN`, together with an app release that raises the id space to the
   number the build printed, in both `DatabaseService.idSpace` and
   `CorpusConstants.idSpace`. The apps refuse packs from another id space.

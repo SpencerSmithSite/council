@@ -4,11 +4,12 @@
 
 import Foundation
 
-/// A reference found in the library: the KJV chapter's row and, for a
-/// reference to verses, their lines.
+/// A reference found in the library: the row of its chapter in one Bible and,
+/// for a reference to verses, their lines.
 public struct ScripturePassage: Sendable, Hashable {
-    /// The bundled King James Version, where a reference is looked up: it is
-    /// in the core corpus, so every install has it.
+    /// The bundled King James Version, where a reference is looked up unless
+    /// another Bible is named or chosen: it is in the core corpus, so every
+    /// install has it.
     public static let kjvSourceSlug = "the-holy-bible-king-james-version"
 
     public let reference: ScriptureReference
@@ -46,20 +47,28 @@ public struct ScripturePassage: Sendable, Hashable {
         return String(cut) + "\u{2026}"
     }
 
-    /// The lines of a KJV chapter's `content` holding verses `first` to
+    /// The lines of a Bible chapter's `content` holding verses `first` to
     /// `last` (nil: to the end of the chapter), as stored ("28. Therefore we
     /// conclude…"), joined by newlines. Empty when the chapter has none.
     ///
     /// A line's verse is the run of ASCII digits it starts with, after any
-    /// spaces or tabs, when a full stop follows, as Dart reads it.
-    public static func verseLines(in content: String, first: Int, last: Int?) -> String {
+    /// spaces or tabs, when a full stop follows, as Dart reads it. A line with a
+    /// letter, one of the Septuagint's extra verses ("2a. Then Joshua built…"),
+    /// isn't in what is cited, unless `lettered` asks for the lines after each
+    /// verse too.
+    public static func verseLines(in content: String, first: Int, last: Int?, lettered: Bool = false) -> String {
         // Split on "\n" alone, as Dart's `split('\n')` does: Swift's own line
         // splitting would also break at "\r\n" and U+2028.
-        content.components(separatedBy: "\n").filter { line in
-            guard let verse = verseNumber(line), verse >= first else { return false }
-            if let last, verse > last { return false }
-            return true
-        }.joined(separator: "\n")
+        var kept: [String] = []
+        var verse: Int?
+        for line in content.components(separatedBy: "\n") {
+            if line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { continue }
+            verse = verseNumber(line) ?? (lettered ? verse : nil)
+            guard let number = verse, number >= first else { continue }
+            if let last, number > last { continue }
+            kept.append(line)
+        }
+        return kept.joined(separator: "\n")
     }
 
     static func verseNumber(_ line: String) -> Int? {

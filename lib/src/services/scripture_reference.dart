@@ -376,21 +376,27 @@ class ScriptureReference {
   }
 }
 
-/// The bundled King James Version, where a reference is looked up: it is in
-/// the core corpus, so every install has it.
+/// The bundled King James Version, where a reference is looked up unless
+/// another Bible is named or chosen: it is in the core corpus, so every install
+/// has it.
 const String kjvSourceSlug = 'the-holy-bible-king-james-version';
 
-/// The lines of a KJV chapter's [content] that hold verses [first] to [last]
+/// The lines of a Bible chapter's [content] that hold verses [first] to [last]
 /// (null: to the end of the chapter), as stored ("28. Therefore we
 /// conclude…"), joined by newlines. Empty when the chapter has none of them.
 ///
 /// A line's verse is the run of ASCII digits it starts with, after any
-/// spaces or tabs, when a full stop follows. The Apple app's
-/// `ScripturePassage.verseLines` reads lines the same way.
-String scriptureVerseLines(String content, int first, int? last) {
+/// spaces or tabs, when a full stop follows. A line with a letter, one of the
+/// Septuagint's extra verses ("2a. Then Joshua built…"), isn't in what is
+/// cited, unless [lettered] asks for the lines after each verse too. The Apple
+/// app's `ScripturePassage.verseLines` reads lines the same way.
+String scriptureVerseLines(String content, int first, int? last,
+    {bool lettered = false}) {
   final kept = <String>[];
+  int? verse;
   for (final line in content.split('\n')) {
-    final verse = _verseNumber(line);
+    if (line.trim().isEmpty) continue;
+    verse = _verseNumber(line) ?? (lettered ? verse : null);
     if (verse == null || verse < first) continue;
     if (last != null && verse > last) continue;
     kept.add(line);
@@ -415,8 +421,8 @@ int? _verseNumber(String line) {
   return int.parse(line.substring(start, i));
 }
 
-/// A reference found in the library: the KJV chapter's row (the columns
-/// every passage query returns) and, for a reference to verses, their lines.
+/// A reference found in the library: the row of its chapter in one Bible (the
+/// columns every passage query returns) and, for a reference to verses, their lines.
 class ScripturePassage {
   final ScriptureReference reference;
   final Map<String, dynamic> row;

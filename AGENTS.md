@@ -44,7 +44,7 @@ history.
   or ranking change lands in both apps, or is recorded in `TODO.md` as
   deliberately platform-specific.
 - **Golden tests hold the two apps to the same answers.** Fixtures live in
-  `shared/golden/` (search, packs, anchors, prompts, references, segments,
+  `shared/golden/` (search, packs, anchors, layout, prompts, references, segments,
   export, speech, themes, updates), each with a README saying how it is
   generated and verified. Never edit a golden by hand: regenerate it from the
   Flutter side and commit it with the change, then make the Swift side match.
@@ -126,6 +126,13 @@ These decide what may be added. They are recorded in full in `SOURCES.md`
    and `prune_bylined_sources.py` exist because generated filler once got in.
    A clean transcription matters too: OCR that is below the bar is not ingested
    without corroborating it against a second witness.
+   **One exception** (Captain, 2026-12-27): a brief note on each
+   author's page, saying who they were and what was special about them. The
+   notes are in `tools/data/author_descriptions.json`, with where each was
+   checked. The apps label them "A note by Council", and they are never loaded
+   into the corpus, Search or Ask. A work by a new author needs a note there
+   too (`tools/build_packs.py` names any author without one). Don't add or
+   reword one without Captain's approval.
 
 ## Never break readers' notes and highlights
 

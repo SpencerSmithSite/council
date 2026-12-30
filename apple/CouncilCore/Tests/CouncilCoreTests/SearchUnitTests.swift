@@ -1326,6 +1326,17 @@ struct EntityRecogniserTests {
         "6 16||Why Aquinas allows no usury while Calvin allows a little",
         "16||Did Calvin borrow his view of the law from Luther?",
         "1 2 16||What did Calvin learn from Luther?",
+        "3 4 16||Can Calvin's teaching on election be traced to Augustine?",
+        "1 2 3 4||Does Luther's view of grace come from Augustine?",
+        "1 2 3 4||Does Luther's view of the law go back to Augustine?",
+        "1 2 3 4||How much does Luther's view of grace depend on Augustine?",
+        "3 4 16||Can Calvin's teaching on election be traced to Augustine's teaching?",
+        "1 2 3 4||Does Luther's view of grace come from Augustine's?",
+        "1 2 16||Does Calvin's view of prayer come from Luther's Large Catechism?",
+        "16||Can Calvin’s letters be traced to Luther’s house?",
+        "16||Can Calvin's visit to Basel be traced to Luther's trial?",
+        "1 2||What is Luther's view of the works taken from Augustine?",
+        "1 2||What does Luther's catechism say about teaching that comes from Augustine?",
         "16||What would Calvin have thought of Luther's hymns?",
         "7||How did the Westminster Assembly use Calvin?",
         "1 2 7 16||Is the Westminster Confession closer to Calvin than Luther is?",
@@ -1502,6 +1513,40 @@ struct EntityRecogniserTests {
         #expect(Set(found.traditionIds) == traditions)
     }
 
+    /// The Flutter test asks the same of the whole library
+    /// (`entity_recogniser_test.dart`).
+    @Test func aRequestForExcerptsDoesNotNameTheExcerpts() {
+        let shelf = EntityRecogniser(
+            sources: [
+                .init(id: 1, title: "Excerpts (Eclogues)", author: "Clement of Alexandria"),
+                .init(id: 2, title: "The Instructor", author: "Clement of Alexandria"),
+                .init(id: 3, title: "First Epistle", author: "Clement of Rome"),
+                .init(id: 4, title: "Second Epistle", author: "Clement of Rome"),
+                .init(id: 5, title: "The Canonical Epistle", author: "Peter of Alexandria"),
+                .init(id: 6, title: "Catholic Epistle", author: "Alexander of Alexandria"),
+            ],
+            traditions: []
+        )
+        let roman = shelf.recognise("Can you give excerpts from Clement of Rome about baptism?")
+        #expect(roman.sourceIds.contains(3))
+        #expect(!roman.sourceIds.contains(1))
+        for question in [
+            "Did the church at Alexandria accept prophetic books?",
+            "Show excerpts from the prophetic Scriptures about baptism",
+            "Show me excerpts from the bishops of Alexandria",
+            "Find excerpts from Peter of Alexandria on repentance",
+            "Excerpts from the letter of Clement to the Corinthians",
+        ] {
+            #expect(!shelf.recognise(question).sourceIds.contains(1), "\(question)")
+        }
+        for question in [
+            "What do Clement's Eclogues say of fire?",
+            "Summarise the Excerpts (Eclogues) of Clement of Alexandria",
+        ] {
+            #expect(shelf.recognise(question).sourceIds.contains(1), "\(question)")
+        }
+    }
+
     @Test func aNameThatIsAlsoAPoliteWordIsStillAName() {
         let shelf = EntityRecogniser(
             sources: [
@@ -1553,6 +1598,46 @@ struct EntityRecogniserTests {
     ])
     func anOrdinaryWordBringsNobodyInByItself(question: String) {
         #expect(Self.shelf.recognise(question).sourceIds.isEmpty)
+    }
+
+    /// With a title that is a question itself, and a second John, as in the
+    /// library, so that "John" names nobody.
+    static let titles = EntityRecogniser(
+        sources: [
+            .init(id: 1, title: "Who is the Rich Man That Shall Be Saved?", author: "Clement of Alexandria"),
+            .init(id: 2, title: "First Epistle", author: "Clement of Rome"),
+            .init(id: 3, title: "No One Can Harm the Man Who Does Not Injure Himself", author: "John Chrysostom"),
+            .init(id: 4, title: "Concerning Free Will", author: "Methodius"),
+            .init(id: 5, title: "Institutes of the Christian Religion", author: "John Calvin"),
+        ],
+        traditions: []
+    )
+
+    @Test(arguments: [
+        // On the subject of a title that is a question.
+        "Who was the rich young ruler?",
+        "What does the parable of the rich man and Lazarus mean?",
+        "What must a rich man do to be saved?",
+        "How shall a man be saved?",
+        // In the words any question is put in.
+        "What does John not say about grace?",
+        "What does John say about grace?",
+        "Who can harm the church?",
+        "What does it mean to be a man?",
+    ])
+    func aTitleIsNotNamedByAnotherQuestionLikeIt(question: String) {
+        #expect(Self.titles.recognise(question).sourceIds.isEmpty)
+    }
+
+    @Test(arguments: [
+        "1||Who is the Rich Man That Shall Be Saved?",
+        "1||Summarise Clement's Rich Man",
+        "1||Did Clement think a rich man can be saved?",
+        "4||Concerning Free Will",
+    ])
+    func aTitleIsNamedByMostOfItsWordsOrSomeAndItsAuthor(named: String) throws {
+        let parts = named.components(separatedBy: "||")
+        #expect(try Self.titles.recognise(parts[1]).sourceIds == [#require(Int(parts[0]))])
     }
 
     @Test func aSurnameThatIsAWordStillNamesItsWriterWhereItIsAsked() {
@@ -1687,6 +1772,13 @@ struct EntityRecogniserTests {
         "Who was James, and which king killed him?",
         "Is the English Bible a good translation?",
         "What is the standard for an elder?",
+        "Who was the first king in the Bible?",
+        "Who was the last king? Bible names are hard.",
+        "Is the Bible for the young, literal or not?",
+        "What did Calvin preach in Geneva? Bible study matters.",
+        "What is the American standard of preaching?",
+        "What does Webster's dictionary say about grace?",
+        "What does the New King James Version say about grace?",
     ])
     func ordinaryQuestionNamesNoBible(question: String) {
         for bible in Self.bibles {
@@ -1727,7 +1819,21 @@ struct EntityRecogniserTests {
         let library = EntityRecogniser(sources: Self.bibles, traditions: [])
         #expect(library.recognise("What did Noah Webster say of the ark?").nameWords == ["noah", "webster"])
         #expect(library.recognise("the ark in Webster").nameWords == ["webster"])
-        #expect(library.recognise("grace in the King James Bible").nameWords.isEmpty)
+        #expect(library.recognise("grace in the King James Bible").nameWords == ["king", "james", "bible"])
+    }
+
+    @Test(arguments: [
+        ("Is Noah in Webster's Bible?", ["Noah"]),
+        ("Where is Noah in Noah Webster's Bible?", ["Noah", "Noah"]),
+        ("Is Noah in the Geneva Bible?", ["Noah"]),
+        ("Does the King James Bible name a king?", ["King", "name", "king"]),
+        ("Is faith in Young's Literal Translation?", ["faith"]),
+    ])
+    func subjectOfAQuestionThatNamesABibleIsStillSearchedFor(question: String, words: [String]) {
+        let library = EntityRecogniser(sources: Self.bibles, traditions: [])
+        for typed in [question, question.replacingOccurrences(of: "'", with: "\u{2019}")] {
+            #expect(QueryShaping.scopedTerms(typed, named: library.recognise(typed)) == words)
+        }
     }
 
     @Test func translatorWithOtherWorksIsStillTheirAuthor() {
@@ -1736,6 +1842,8 @@ struct EntityRecogniserTests {
             .init(id: 6, title: "Sermons", author: "Daniel Webster"),
         ], traditions: [])
         #expect(Set(library.recognise("What did Darby say?").sourceIds) == [5, 1802])
+        // His Bible, and not the rest of his works.
+        #expect(library.recognise("What does Darby's Bible say?").sourceIds == [1802])
         // Two Websters now, so the surname alone is the other one's.
         #expect(library.recognise("What did Webster say?").sourceIds == [6])
     }

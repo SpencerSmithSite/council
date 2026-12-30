@@ -1,0 +1,632 @@
+{
+ "corpusVersion": 1,
+ "core": {},
+ "fragments": {
+  "f-methodist": {
+   "authors": [
+    "Adam Clarke",
+    "John Wesley"
+   ],
+   "titles": [
+    "An Earnest Appeal",
+    "Entire Sanctification",
+    "Sermons on Several Occasions",
+    "The Articles of Religion",
+    "The Character of a Methodist"
+   ],
+   "tags": {},
+   "traditions": [
+    "Methodist"
+   ],
+   "works": [
+    {
+     "id": 10,
+     "title": "An Earnest Appeal",
+     "author": "John Wesley"
+    },
+    {
+     "id": 11,
+     "title": "Sermons on Several Occasions",
+     "author": "John Wesley"
+    },
+    {
+     "id": 12,
+     "title": "The Character of a Methodist",
+     "author": "John Wesley"
+    },
+    {
+     "id": 13,
+     "title": "Entire Sanctification",
+     "author": "Adam Clarke"
+    },
+    {
+     "id": 14,
+     "title": "The Articles of Religion",
+     "author": null
+    }
+   ]
+  },
+  "f-holiness": {
+   "authors": [
+    "Charles G. Finney",
+    "John Wesley"
+   ],
+   "titles": [
+    "A Plain Account of Christian Perfection",
+    "Sermons on Several Occasions",
+    "The Backslider in Heart"
+   ],
+   "tags": {},
+   "traditions": [
+    "Holiness"
+   ],
+   "works": [
+    {
+     "id": 15,
+     "title": "A Plain Account of Christian Perfection",
+     "author": "John Wesley"
+    },
+    {
+     "id": 16,
+     "title": "Sermons on Several Occasions",
+     "author": "John Wesley"
+    },
+    {
+     "id": 17,
+     "title": "The Backslider in Heart",
+     "author": "Charles G. Finney"
+    }
+   ]
+  },
+  "f-fathers": {
+   "authors": [
+    "Ambrose",
+    "Aphrahat/Aphraates",
+    "Eusebius of Caesarea",
+    "Miscellaneous",
+    "Vincent of Lérins"
+   ],
+   "titles": [
+    "Acts of Sharbil",
+    "Church History",
+    "Commonitory",
+    "Concerning Virgins",
+    "Demonstrations",
+    "Letters",
+    "Life of Constantine"
+   ],
+   "tags": {},
+   "traditions": [
+    "Early Church"
+   ],
+   "works": [
+    {
+     "id": 20,
+     "title": "Concerning Virgins",
+     "author": "Ambrose"
+    },
+    {
+     "id": 21,
+     "title": "Church History",
+     "author": "Eusebius of Caesarea"
+    },
+    {
+     "id": 22,
+     "title": "Life of Constantine",
+     "author": "Eusebius of Caesarea"
+    },
+    {
+     "id": 23,
+     "title": "Commonitory",
+     "author": "Vincent of Lérins"
+    },
+    {
+     "id": 24,
+     "title": "Acts of Sharbil",
+     "author": "Miscellaneous"
+    },
+    {
+     "id": 25,
+     "title": "Demonstrations",
+     "author": "Aphrahat/Aphraates"
+    },
+    {
+     "id": 26,
+     "title": "Letters",
+     "author": "Ambrose"
+    },
+    {
+     "id": 27,
+     "title": "Letters",
+     "author": "Ambrose"
+    }
+   ]
+  },
+  "f-expositors": {
+   "authors": [
+    "Alexander Maclaren",
+    "Handley C. G. Moule"
+   ],
+   "titles": [
+    "The Epistle to the Romans",
+    "The Epistles to the Colossians and Philemon"
+   ],
+   "tags": {},
+   "traditions": [
+    "Anglican",
+    "Baptist"
+   ],
+   "works": [
+    {
+     "id": 30,
+     "title": "The Epistle to the Romans",
+     "author": "Handley C. G. Moule"
+    },
+    {
+     "id": 31,
+     "title": "The Epistles to the Colossians and Philemon",
+     "author": "Alexander Maclaren"
+    }
+   ]
+  },
+  "f-anglican": {
+   "authors": [
+    "Handley C. G. Moule"
+   ],
+   "titles": [
+    "Colossian Studies",
+    "Philippian Studies"
+   ],
+   "tags": {},
+   "traditions": [
+    "Anglican"
+   ],
+   "works": [
+    {
+     "id": 32,
+     "title": "Colossian Studies",
+     "author": "Handley C. G. Moule"
+    },
+    {
+     "id": 33,
+     "title": "Philippian Studies",
+     "author": "Handley C. G. Moule"
+    }
+   ]
+  },
+  "f-maclaren": {
+   "authors": [
+    "Alexander Maclaren"
+   ],
+   "titles": [
+    "Expositions: Exodus",
+    "Expositions: Genesis"
+   ],
+   "tags": {},
+   "traditions": [
+    "Baptist"
+   ],
+   "works": [
+    {
+     "id": 34,
+     "title": "Expositions: Genesis",
+     "author": "Alexander Maclaren"
+    },
+    {
+     "id": 35,
+     "title": "Expositions: Exodus",
+     "author": "Alexander Maclaren"
+    }
+   ]
+  },
+  "f-bible-young": {
+   "authors": [
+    "Robert Young"
+   ],
+   "titles": [
+    "The Holy Bible: Young's Literal Translation"
+   ],
+   "tags": {},
+   "traditions": [
+    "Scripture"
+   ],
+   "works": [
+    {
+     "id": 40,
+     "title": "The Holy Bible: Young's Literal Translation",
+     "author": "Robert Young"
+    }
+   ]
+  },
+  "f-bible-geneva": {
+   "authors": [
+    "Geneva Bible"
+   ],
+   "titles": [
+    "The Holy Bible: Geneva Bible (1599)"
+   ],
+   "tags": {},
+   "traditions": [
+    "Scripture"
+   ],
+   "works": [
+    {
+     "id": 42,
+     "title": "The Holy Bible: Geneva Bible (1599)",
+     "author": "Geneva Bible"
+    }
+   ]
+  },
+  "f-tewahedo": {
+   "authors": [
+    "Anonymous"
+   ],
+   "titles": [
+    "The Book of Enoch"
+   ],
+   "tags": {},
+   "traditions": [
+    "Oriental Orthodox"
+   ],
+   "works": [
+    {
+     "id": 43,
+     "title": "The Book of Enoch",
+     "author": "Anonymous"
+    }
+   ]
+  },
+  "f-loose": {
+   "authors": [
+    "Johann Arndt"
+   ],
+   "titles": [
+    "True Christianity"
+   ],
+   "tags": {},
+   "traditions": [
+    "Lutheran"
+   ],
+   "works": [
+    {
+     "id": 44,
+     "title": "True Christianity",
+     "author": "Johann Arndt"
+    }
+   ]
+  },
+  "f-confessions": {
+   "authors": [
+    "Westminster Assembly"
+   ],
+   "titles": [
+    "The Belgic Confession",
+    "The Directory for the Public Worship of God",
+    "The Scots Confession",
+    "The Westminster Confession of Faith",
+    "The Westminster Shorter Catechism"
+   ],
+   "tags": {},
+   "traditions": [
+    "Reformed"
+   ],
+   "works": [
+    {
+     "id": 978,
+     "title": "The Westminster Confession of Faith",
+     "author": null
+    },
+    {
+     "id": 967,
+     "title": "The Westminster Shorter Catechism",
+     "author": null
+    },
+    {
+     "id": 979,
+     "title": "The Scots Confession",
+     "author": null
+    },
+    {
+     "id": 961,
+     "title": "The Belgic Confession",
+     "author": null
+    },
+    {
+     "id": 79,
+     "title": "The Directory for the Public Worship of God",
+     "author": "Westminster Assembly"
+    }
+   ]
+  },
+  "f-lutheran": {
+   "authors": [
+    "Martin Luther"
+   ],
+   "titles": [
+    "Luther's Small Catechism",
+    "The Augsburg Confession",
+    "The Large Catechism"
+   ],
+   "tags": {},
+   "traditions": [
+    "Lutheran"
+   ],
+   "works": [
+    {
+     "id": 965,
+     "title": "Luther's Small Catechism",
+     "author": null
+    },
+    {
+     "id": 962,
+     "title": "The Augsburg Confession",
+     "author": null
+    },
+    {
+     "id": 74,
+     "title": "The Large Catechism",
+     "author": "Martin Luther"
+    }
+   ]
+  }
+ },
+ "packs": {
+  "protestant": {
+   "name": "Protestant",
+   "authors": [
+    "Adam Clarke",
+    "Handley C. G. Moule",
+    "John Wesley"
+   ],
+   "titles": [
+    "An Earnest Appeal",
+    "Colossian Studies",
+    "Entire Sanctification",
+    "Philippian Studies",
+    "Sermons on Several Occasions",
+    "The Articles of Religion",
+    "The Character of a Methodist"
+   ],
+   "tags": {},
+   "traditions": [
+    "Anglican",
+    "Methodist"
+   ],
+   "fragments": [
+    "f-methodist",
+    "f-anglican"
+   ]
+  },
+  "methodist": {
+   "name": "Methodist",
+   "authors": [
+    "Adam Clarke",
+    "John Wesley"
+   ],
+   "titles": [
+    "An Earnest Appeal",
+    "Entire Sanctification",
+    "Sermons on Several Occasions",
+    "The Articles of Religion",
+    "The Character of a Methodist"
+   ],
+   "tags": {},
+   "traditions": [
+    "Methodist"
+   ],
+   "fragments": [
+    "f-methodist"
+   ]
+  },
+  "holiness": {
+   "name": "Holiness",
+   "authors": [
+    "Charles G. Finney",
+    "John Wesley"
+   ],
+   "titles": [
+    "A Plain Account of Christian Perfection",
+    "Sermons on Several Occasions",
+    "The Backslider in Heart"
+   ],
+   "tags": {},
+   "traditions": [
+    "Holiness"
+   ],
+   "fragments": [
+    "f-holiness"
+   ]
+  },
+  "fathers": {
+   "name": "Fathers",
+   "authors": [
+    "Ambrose",
+    "Aphrahat/Aphraates",
+    "Eusebius of Caesarea",
+    "Miscellaneous",
+    "Vincent of Lérins"
+   ],
+   "titles": [
+    "Acts of Sharbil",
+    "Church History",
+    "Commonitory",
+    "Concerning Virgins",
+    "Demonstrations",
+    "Letters",
+    "Life of Constantine"
+   ],
+   "tags": {},
+   "traditions": [
+    "Early Church"
+   ],
+   "fragments": [
+    "f-fathers"
+   ]
+  },
+  "expositors": {
+   "name": "Expositors",
+   "authors": [
+    "Alexander Maclaren",
+    "Handley C. G. Moule"
+   ],
+   "titles": [
+    "The Epistle to the Romans",
+    "The Epistles to the Colossians and Philemon"
+   ],
+   "tags": {},
+   "traditions": [
+    "Anglican",
+    "Baptist"
+   ],
+   "fragments": [
+    "f-expositors"
+   ]
+  },
+  "anglican": {
+   "name": "Anglican",
+   "authors": [
+    "Handley C. G. Moule"
+   ],
+   "titles": [
+    "Colossian Studies",
+    "Philippian Studies"
+   ],
+   "tags": {},
+   "traditions": [
+    "Anglican"
+   ],
+   "fragments": [
+    "f-anglican"
+   ]
+  },
+  "anglican-again": {
+   "name": "Anglican Again",
+   "authors": [
+    "Handley C. G. Moule"
+   ],
+   "titles": [
+    "Colossian Studies",
+    "Philippian Studies"
+   ],
+   "tags": {},
+   "traditions": [
+    "Anglican"
+   ],
+   "fragments": [
+    "f-anglican"
+   ]
+  },
+  "maclaren": {
+   "name": "Maclaren",
+   "authors": [
+    "Alexander Maclaren"
+   ],
+   "titles": [
+    "Expositions: Exodus",
+    "Expositions: Genesis"
+   ],
+   "tags": {},
+   "traditions": [
+    "Baptist"
+   ],
+   "fragments": [
+    "f-maclaren"
+   ]
+  },
+  "bible-young": {
+   "name": "Bible Young",
+   "authors": [
+    "Robert Young"
+   ],
+   "titles": [
+    "The Holy Bible: Young's Literal Translation"
+   ],
+   "tags": {},
+   "traditions": [
+    "Scripture"
+   ],
+   "fragments": [
+    "f-bible-young"
+   ]
+  },
+  "bible-geneva": {
+   "name": "Bible Geneva",
+   "authors": [
+    "Geneva Bible"
+   ],
+   "titles": [
+    "The Holy Bible: Geneva Bible (1599)"
+   ],
+   "tags": {},
+   "traditions": [
+    "Scripture"
+   ],
+   "fragments": [
+    "f-bible-geneva"
+   ]
+  },
+  "tewahedo": {
+   "name": "Tewahedo",
+   "authors": [
+    "Anonymous"
+   ],
+   "titles": [
+    "The Book of Enoch"
+   ],
+   "tags": {},
+   "traditions": [
+    "Oriental Orthodox"
+   ],
+   "fragments": [
+    "f-tewahedo"
+   ]
+  },
+  "confessions": {
+   "name": "Confessions",
+   "authors": [
+    "Westminster Assembly"
+   ],
+   "titles": [
+    "The Belgic Confession",
+    "The Directory for the Public Worship of God",
+    "The Scots Confession",
+    "The Westminster Confession of Faith",
+    "The Westminster Shorter Catechism"
+   ],
+   "tags": {},
+   "traditions": [
+    "Reformed"
+   ],
+   "fragments": [
+    "f-confessions"
+   ]
+  },
+  "lutheran": {
+   "name": "Lutheran",
+   "authors": [
+    "Martin Luther"
+   ],
+   "titles": [
+    "Luther's Small Catechism",
+    "The Augsburg Confession",
+    "The Large Catechism"
+   ],
+   "tags": {},
+   "traditions": [
+    "Lutheran"
+   ],
+   "fragments": [
+    "f-lutheran"
+   ]
+  }
+ },
+ "authorDates": {
+  "Ambrose": "340–397",
+  "Eusebius of Caesarea": "c. 265–c. 340",
+  "Vincent of Lérins": "d. c. 450"
+ },
+ "authorDescriptions": {
+  "Johann Arndt": "A note written for this fixture.",
+  "Nobody Here": "A note on someone the catalogue doesn't list."
+ }
+}

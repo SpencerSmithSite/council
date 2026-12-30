@@ -10,10 +10,25 @@ import Foundation
 public struct PackWork: Equatable, Hashable, Sendable {
     public let title: String
     public let author: String?
+    /// The work's `sources.id`, the same in every copy of its pack, whatever
+    /// it has since been called or credited to. Nil in a catalogue from before
+    /// they were recorded.
+    public let id: Int?
 
-    public init(title: String, author: String? = nil) {
+    public init(title: String, author: String? = nil, id: Int? = nil) {
         self.title = title
         self.author = author
+        self.id = id
+    }
+
+    /// The same title by the same author is one line on a pack's page.
+    public static func == (a: PackWork, b: PackWork) -> Bool {
+        a.title == b.title && a.author == b.author
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(title)
+        hasher.combine(author)
     }
 }
 
@@ -165,6 +180,14 @@ public struct PackCatalogue: Sendable {
     /// entirely from whether an author's text is present.
     public let fragments: [String: PackContents]
 
+    /// When an author lived, for those whose own source prints it
+    /// (`tools/build_packs.py`, `author_dates`).
+    public let authorDates: [String: String]
+
+    /// Council's own brief note on each author, by name
+    /// (`tools/data/author_descriptions.json`). Not library text.
+    public let authorDescriptions: [String: String]
+
     /// Every author any collection holds, installed or not, each once, in
     /// the catalogue's order (Dart's `authors`). "Is this quote real?" checks
     /// a line pinned on an author against these as well as the shelf,
@@ -182,12 +205,15 @@ public struct PackCatalogue: Sendable {
         return out
     }
 
-    public init(packs: [(id: String, contents: PackContents)], core: [String: Int] = [:], fragments: [String: PackContents] = [:]) {
+    public init(packs: [(id: String, contents: PackContents)], core: [String: Int] = [:], fragments: [String: PackContents] = [:],
+                authorDates: [String: String] = [:], authorDescriptions: [String: String] = [:]) {
         self.orderedPacks = packs
         // Last one wins on a repeated id, as a Dart map literal or jsonDecode would.
         self.packs = Dictionary(packs.map { ($0.id, $0.contents) }, uniquingKeysWith: { _, last in last })
         self.core = core
         self.fragments = fragments
+        self.authorDates = authorDates
+        self.authorDescriptions = authorDescriptions
     }
 
     // MARK: - What a pack holds
@@ -290,7 +316,18 @@ public struct PackCatalogue: Sendable {
             guard case .object(let members) = raw else { throw formatError("fragments is not an object") }
             for (id, value) in members { fragments[id] = try PackContents(json: value) }
         }
-        return PackCatalogue(packs: packs, core: core, fragments: fragments)
+        var dates: [String: String] = [:]
+        if let raw = json["authorDates"] {
+            guard case .object(let members) = raw else { throw formatError("authorDates is not an object") }
+            for (author, value) in members { dates[author] = try string(value) }
+        }
+        var descriptions: [String: String] = [:]
+        if let raw = json["authorDescriptions"] {
+            guard case .object(let members) = raw else { throw formatError("authorDescriptions is not an object") }
+            for (author, value) in members { descriptions[author] = try string(value) }
+        }
+        return PackCatalogue(packs: packs, core: core, fragments: fragments, authorDates: dates,
+                             authorDescriptions: descriptions)
     }
 
     /// The human-readable name of a pack, for a notice that names it. Falls
@@ -711,9 +748,18 @@ public struct PackCatalogue: Sendable {
                 guard case .object = item else { throw formatError("a work is not an object") }
                 let author = try item["author"].map(string) ?? ""
                 return PackWork(title: try item["title"].map(string) ?? "",
-                                author: author.isEmpty ? nil : author)
+                                author: author.isEmpty ? nil : author,
+                                id: try item["id"].flatMap(workID))
             }
         default: throw formatError("expected a list of works")
+        }
+    }
+
+    static func workID(_ json: OrderedJSON) throws -> Int? {
+        switch json {
+        case .int(let n): return n
+        case .null: return nil
+        default: throw formatError("expected a whole-number id")
         }
     }
 

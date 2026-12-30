@@ -125,7 +125,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        navigation
+        answeringAuthors(navigation)
         // First-run setup, over the app (OnboardingGate decides who sees it).
         .onboardingPresentation()
         // The once-per-launch update check, and its sheet.
@@ -229,6 +229,29 @@ struct RootView: View {
             adoptVisibleSelection()
         }
         #endif
+    }
+
+    /// What the author pages ask of the window. Apart from `body`'s own long
+    /// chain, which the compiler has to type-check as one expression.
+    private func answeringAuthors(_ content: some View) -> some View {
+        content
+        // An author's page asked for a search of their works. The Search tab
+        // goes back to its results, since the page may be open in it.
+        .onChange(of: router.pendingScopedSearch) { _, search in
+            guard let search else { return }
+            router.pendingScopedSearch = nil
+            searchScope = search.scope
+            searchQuery = search.text
+            model.recentSearches.record(search.text)
+            otherPaths[.search] = NavigationPath()
+            selection = .search
+        }
+        // A shelf row's "Works by…".
+        .onChange(of: router.pendingLibraryRoute) { _, route in
+            guard let route else { return }
+            router.pendingLibraryRoute = nil
+            readPath.append(route)
+        }
     }
 
     /// Carries out a widget's tap: Home, with the reader, a plan's days or

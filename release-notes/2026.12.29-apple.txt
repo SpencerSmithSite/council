@@ -1,0 +1,26 @@
+After this update, download your collections again from the Library. Corrected texts replace the ones you have. Your notes, highlights and bookmarks are kept.
+
+New
+• The Bible is set like a book: paragraphs, poetry in lines, and a chapter number let into the first lines.
+• About this verse: select a verse to see related verses, commentaries, and the creeds, confessions, catechisms and writers that take it up.
+• Tap a Scripture reference in a confession, catechism or council and the verse opens over the page.
+• A page for each author, with every work of theirs in the library, including those you haven't downloaded.
+• Name a Bible in Ask and it quotes that Bible. Name two and it shows both.
+• Widgets for the Home Screen, Lock Screen and StandBy, and a Control Center button for Read Aloud.
+• The Berean Standard Bible, Young's Literal Translation, Darby, Webster's Revision and the Geneva Bible.
+• 167 more works from Project Gutenberg.
+• A Commentaries section in the Library, with The Expositor's Bible and Maclaren's Expositions.
+
+Improved
+• Ask stays with the author you name, and says so when an author or a Bible has nothing on the subject.
+• Read Aloud asks before it sends text to a cloud voice.
+• Council tells you when something couldn't be saved, and keeps what you had.
+• The Council of Trent has its missing words back, and its footnotes follow each passage.
+• The Excerpts listed under Theodotus are now credited to Clement of Alexandria.
+• Search in Collections shows as soon as you open it.
+• The page stays put when you scroll up.
+
+Please try
+• Reading a psalm and a chapter of prose, at your usual text size.
+• A verse, a proof text and an author's page, then going back to where you were.
+• The widgets on your Home Screen and Lock Screen.

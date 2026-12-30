@@ -20,6 +20,7 @@ import 'src/services/widget_link.dart';
 import 'src/services/inference/inference_provider.dart';
 import 'src/services/inference/local_model_backend.dart';
 import 'src/services/inference/local_model_catalogue.dart';
+import 'src/services/search/search_requests.dart';
 import 'src/services/search/semantic_search.dart';
 import 'src/services/packs/pack_catalogue.dart';
 import 'src/services/packs/pack_provider.dart';
@@ -399,6 +400,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    // A search asked for by a screen over this one.
+    SearchRequests.asked.addListener(_runSearch);
     WidgetsBinding.instance.addObserver(this);
     // A reading-plan reminder tapped, now or to launch the app.
     ReadingReminders.instance.taps.addListener(_openReminder);
@@ -416,6 +419,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    SearchRequests.asked.removeListener(_runSearch);
     WidgetsBinding.instance.removeObserver(this);
     ReadingReminders.instance.taps.removeListener(_openReminder);
     ReadingWidgets.instance.taps.removeListener(_openWidgetLink);
@@ -502,6 +506,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   /// rather than in a second screen showing the same thread.
   final _chatKey = GlobalKey<ChatScreenState>();
   final _homeKey = GlobalKey<HomeScreenState>();
+  final _readKey = GlobalKey<ReadScreenState>();
   final _notesKey = GlobalKey<NotesScreenState>();
 
   Widget _screenFor(_Area area) => switch (area) {
@@ -511,6 +516,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           ),
         _Area.ask => ChatScreen(key: _chatKey),
         _Area.read => ReadScreen(
+            key: _readKey,
             onAskWithin: (scope) {
               _select(_Area.ask);
               _chatKey.currentState?.keepWithin(scope);
@@ -524,6 +530,17 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // Home lists what was read lately, which changes in the other areas.
     if (area == _Area.home) _homeKey.currentState?.refresh();
     if (area == _Area.notes) _notesKey.currentState?.reload();
+  }
+
+  /// A search from a screen over this one, an author's page: back to the
+  /// Library, with its results.
+  void _runSearch() {
+    final request = SearchRequests.asked.value;
+    if (request == null || !mounted) return;
+    SearchRequests.asked.value = null;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    _select(_Area.read);
+    _readKey.currentState?.searchWithin(request.scope, request.text);
   }
 
   Future<void> _openHistory() async {
