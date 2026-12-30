@@ -73,6 +73,7 @@ class ProofTextStyle {
   /// its English translator used the King James's numbers.
   static const Set<String> greekPsalmWorks = {
     'the-canons-and-decrees-of-the-council-of-trent',
+    'the-council-of-trent-session-22-on-the-sacrifice-of-the-mass',
     'the-confession-of-dositheus',
     'the-book-of-needs-of-the-holy-orthodox-church',
     'the-rule-of-st-benedict',
@@ -80,6 +81,7 @@ class ProofTextStyle {
 
   static const Set<String> latinWorks = {
     'the-canons-and-decrees-of-the-council-of-trent',
+    'the-council-of-trent-session-22-on-the-sacrifice-of-the-mass',
     'an-explanation-of-the-baltimore-catechism-of-christian-doctrine',
   };
 
