@@ -203,6 +203,8 @@ Not part of this run: Captain decides when.
   two. A reader who marked its two sentences separately, in two colours, would then
   see both marks over the whole answer. No mark is lost or moves to other words, but
   settle it, in the text or in how both apps place a mark, before readers get it.
+  *Settled 2026-12-29: Captain was told of this and approved releasing it as it is
+  with 2026.12.29.*
 - As the next `corpus-vNN`, together with an app release that raises the id space to the
   number the build printed, in both `DatabaseService.idSpace` and
   `CorpusConstants.idSpace`. The apps refuse packs from another id space.

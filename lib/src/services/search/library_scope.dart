@@ -169,6 +169,7 @@ class LibraryScope {
     1450: 'Congregational Churches in England', // The Savoy Declaration: Platform of Discipline
     979: 'John Knox', // The Scots Confession
     966: 'Councils', // The Canons and Decrees of the Council of Trent
+    1805: 'Councils', // The Council of Trent: Session 22, On the Sacrifice of the Mass
     1559: 'Councils', // The Decrees of the Vatican Council
   };
 

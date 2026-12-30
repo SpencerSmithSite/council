@@ -10,7 +10,7 @@ public enum CorpusConstants {
     /// else. It can only change with a release, because the file it describes
     /// can only change with a release. Reinstalling discards any packs the
     /// reader downloaded, since they were merged into the file being replaced.
-    public static let corpusVersion = 16
+    public static let corpusVersion = 17
 
     /// Which assignment of row ids the bundled database belongs to. Packs are
     /// gated on this, not on the corpus version: a pack must never carry an id
@@ -27,8 +27,11 @@ public enum CorpusConstants {
     /// Heidelberg's lost lines), and an app on space 2 is not to be handed
     /// packs that rewrite ids it already holds. Space 4 is the same kind of
     /// change: misprints corrected in the five catechisms
-    /// (`tools/apply_errata.py`).
-    public static let idSpace = 4
+    /// (`tools/apply_errata.py`). Space 5 is that again: the text of 37
+    /// published works, the Geneva Bible and Malachi 4 corrected in place,
+    /// 30 passages that weren't the works' own gone, and one work moved to
+    /// Clement of Alexandria's pack.
+    public static let idSpace = 5
 
     /// The model the corpus vectors were built with. Compared against a pack
     /// manifest's `embeddingModel`; vectors from different models are noise

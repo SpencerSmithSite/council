@@ -69,6 +69,7 @@ public struct ProofTextStyle: Sendable, Hashable {
     /// its English translator used the King James's numbers.
     static let greekPsalmWorks: Set<String> = [
         "the-canons-and-decrees-of-the-council-of-trent",
+        "the-council-of-trent-session-22-on-the-sacrifice-of-the-mass",
         "the-confession-of-dositheus",
         "the-book-of-needs-of-the-holy-orthodox-church",
         "the-rule-of-st-benedict",
@@ -76,6 +77,7 @@ public struct ProofTextStyle: Sendable, Hashable {
 
     static let latinWorks: Set<String> = [
         "the-canons-and-decrees-of-the-council-of-trent",
+        "the-council-of-trent-session-22-on-the-sacrifice-of-the-mass",
         "an-explanation-of-the-baltimore-catechism-of-christian-doctrine",
     ]
 

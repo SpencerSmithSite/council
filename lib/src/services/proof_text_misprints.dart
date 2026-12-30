@@ -286,11 +286,27 @@ const Map<String, List<String>> proofTextMisprints = {
   ],
   'the-canons-and-decrees-of-the-council-of-trent': [
     'Rom. v. 23',
+    'Acts iv. 2',
+    'Matth. ii. 5',
+    '1 Cor. xii. 2',
+    'Ephes. v. 6',
+    'Rom. iii. 4',
+    'Matth. iii. 2',
+    'die no more — 1 Cor. vi. 9',
+    'Gal. iii. 23',
+    'Rom. ii. 4',
+    'Ephes. vi. 11, 12',
+    '1 Cor. iii. 6',
   ],
   'the-confession-of-dositheus': [
     '1 Corinthians 2:24',
     '1 Corinthians 2:25',
     '1 Corinthians 13:28',
+  ],
+  'the-council-of-trent-session-22-on-the-sacrifice-of-the-mass': [
+    'Heb. ix. 5',
+    'Heb. iv. 6',
+    'Ephes. i. 5',
   ],
   'the-first-london-baptist-confession-of-faith': [
     'Isa. 44:67',

@@ -196,10 +196,10 @@ Around the library:
   control, or from a work's menu on the shelf. Search puts a line typed as
   written first, and marks each result Exact or Close.
 - **About this verse**: select a verse in the King James, World English,
-  American Standard, Berean Standard or Webster's Bible to see
-  the verses related to it, the commentaries on it, and the creeds, confessions,
-  catechisms, Fathers and sermons that cite it, from the collections you have
-  downloaded.
+  American Standard, Berean Standard, Webster's, Young's, Darby, Geneva or
+  Douay-Rheims Bible or the Septuagint to see the verses related to it, the
+  commentaries on it, and the creeds, confessions, catechisms, Fathers and
+  sermons that cite it, from the collections you have downloaded.
 - **Is this quote real?** Put a quotation in quote marks in Search and
   Council says whether the library has it word for word, nearly, in part or
   not at all, and who actually wrote it.
