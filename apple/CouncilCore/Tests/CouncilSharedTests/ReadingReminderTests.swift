@@ -13,6 +13,9 @@ import Testing
         return calendar
     }
 
+    /// What each reminder showing says.
+    private func words(_ centre: FakeReminderCentre) -> [String: String] { centre.showing.mapValues(\.body) }
+
     /// 13 Dec 2026, at `hour`:`minute` UTC.
     private func at(_ hour: Int, _ minute: Int = 0, day: Int = 13) -> Date {
         calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
@@ -176,8 +179,10 @@ import Testing
         let reminders = ReadingReminderSchedule.reminders(plans: [plan], sections: [970: genesis], minutes: 420,
                                                           now: now, calendar: calendar)
         let calendar = calendar
-        await ReadingReminderScheduler.put(reminders, staysShown: {
-            ReadingReminderSchedule.staysShown($0, plans: [plan], named: $1, now: now, calendar: calendar)
+        let genesis = genesis
+        await ReadingReminderScheduler.put(reminders, stillShown: {
+            ReadingReminderSchedule.stillShown($0, plans: [plan], sections: [970: genesis], now: now,
+                                               calendar: calendar)
         }, in: centre)
     }
 
@@ -221,7 +226,7 @@ import Testing
         await put(bible(), now: at(6), in: centre)
         #expect(centre.removed == ["reading-reminder-2026-12-12"])
         #expect(centre.pending == Set((13...19).map { "reading-reminder-2026-12-\($0)" } + ["something-else"]))
-        await ReadingReminderScheduler.put([], staysShown: { _, _ in false }, in: centre)
+        await ReadingReminderScheduler.put([], stillShown: { _ in nil }, in: centre)
         #expect(centre.pending == ["something-else"])
     }
 
@@ -233,11 +238,11 @@ import Testing
     /// The week's reminders as the app set them at 6:00 for `time`, and one
     /// that isn't the plans', then `after` as a widget's mark left the plans.
     private func marked(_ before: [ReadingPlan], _ after: [ReadingPlan], sections: [Int: [SectionHeader]]? = nil,
-                        delivered: Set<String> = [], naming: [String: Set<String>] = [:],
+                        delivered: Set<String> = [], showing: [ShownReminder] = [],
                         older: Bool = false) async -> FakeReminderCentre {
         let works = [970: genesis, 971: psalms]
         let centre = FakeReminderCentre(pending: ["something-else"], delivered: delivered)
-        centre.naming = naming
+        for shown in showing { centre.showing[shown.identifier] = shown }
         centre.older = older
         for reminder in ReadingReminderSchedule.reminders(plans: before, sections: works, minutes: 21 * 60 + 15,
                                                           now: at(6), calendar: calendar) {
@@ -264,12 +269,66 @@ import Testing
         #expect(centre.delivered == ["something-else"])
     }
 
+    private let genesisPart = ReadingReminder.Part(planID: "1", day: 1, section: 3, unitID: 1003, name: "Genesis 4–6")
+    private let psalmsPart = ReadingReminder.Part(planID: "2", day: 0, section: 0, unitID: 5000, name: "Psalms 1–5")
+    private let today = "reading-reminder-2026-12-13"
+
+    /// `bible()` with its second day marked at 9:00.
+    private func bibleRead() -> ReadingPlan {
+        ReadingPlan(id: "1", name: "The Bible in a year", sourceID: 970, title: "The Holy Bible", first: 0, count: 90,
+                    days: 30, done: 2, started: .distantPast, lastDone: at(9), lastDay: 1)
+    }
+
     @Test func withAnotherPlanStillDueTheDaysReminderNamesOnlyThat() async {
-        let centre = await marked([bible(), psalter()], [bible(done: 2, lastDone: at(9)), psalter()],
-                                  delivered: ["reading-reminder-2026-12-13"])
+        let centre = await marked([bible(), psalter()], [bibleRead(), psalter()])
         #expect(bodies(centre)[13] == "Today: Psalms 1–5")
         #expect(bodies(centre)[14] == "Genesis 7–9 and Psalms 1–5")
-        #expect(centre.delivered == ["reading-reminder-2026-12-13"])
+    }
+
+    /// One already showing for both plans went on naming the reading done.
+    @Test func aReminderShowingForTwoPlansDropsTheOneJustRead() async throws {
+        let shown = ShownReminder(identifier: today, body: "Genesis 4–6 and Psalms 1–5",
+                                  named: [genesisPart, psalmsPart])
+        let centre = await marked([], [bibleRead(), psalter()], showing: [shown])
+        #expect(words(centre) == [today: "Today: Psalms 1–5"])
+        let left = try #require(centre.reworded.first)
+        #expect(left.title == "The Psalms in a month")
+        #expect(left.opening?.unitID == 5000)
+        #expect(left.parts == [psalmsPart])
+        // Nothing of its own read, it isn't put up again.
+        let same = await marked([], [bible(), psalter()], showing: [shown])
+        #expect(same.reworded.isEmpty)
+        #expect(words(same) == [today: shown.body])
+        // Set by the version before, which didn't say: its words tell.
+        let older = ShownReminder(identifier: today, body: shown.body, named: nil)
+        let old = await marked([], [bibleRead(), psalter()], showing: [older])
+        #expect(words(old) == [today: "Today: Psalms 1–5"])
+    }
+
+    /// The reader has moved the reminder from the morning to 21:15: putting
+    /// the morning's up again would take the evening's away.
+    @Test func aReminderShowingNeverReplacesOneWaitingForTheSameDay() async {
+        let shown = ShownReminder(identifier: today, body: "Genesis 4–6 and Psalms 1–5",
+                                  named: [genesisPart, psalmsPart])
+        let centre = await marked([bible(), psalter()], [bibleRead(), psalter()], showing: [shown])
+        #expect(centre.delivered.isEmpty)
+        #expect(bodies(centre)[13] == "Today: Psalms 1–5")
+        // Nor when Council itself sets the days again.
+        let app = FakeReminderCentre()
+        app.showing[today] = shown
+        let plans = [bibleRead(), psalter()]
+        let works = [970: genesis, 971: psalms]
+        let now = at(9)
+        let calendar = calendar
+        await ReadingReminderScheduler.put(
+            ReadingReminderSchedule.reminders(plans: plans, sections: works, minutes: 21 * 60 + 15, now: now,
+                                              calendar: calendar),
+            stillShown: {
+                ReadingReminderSchedule.stillShown($0, plans: plans, sections: works, now: now, calendar: calendar)
+            }, in: app)
+        #expect(app.delivered.isEmpty)
+        #expect(bodies(app)[13] == "Today: Psalms 1–5")
+        #expect(app.pending.count == 7)
     }
 
     @Test func byTheDateAMarkTakesAwayOnlyItsOwnDay() async {
@@ -333,15 +392,12 @@ import Testing
     /// Whatever else is due: the other plan's work isn't installed, or the
     /// reader has begun it since.
     @Test func aReminderShownGoesWithThePlansItNamed() async {
-        let shown = "reading-reminder-2026-12-13"
-        let after = [bible(done: 2, lastDone: at(9)), psalter()]
-        let one = await marked([bible()], after, delivered: [shown], naming: [shown: ["1"]])
-        #expect(one.delivered.isEmpty)
-        let two = await marked([bible(), psalter()], after, delivered: [shown], naming: [shown: ["1", "2"]])
-        #expect(two.delivered == [shown])
-        // From the version before, which didn't say: only an installed work's.
-        let old = await marked([bible()], after, sections: [970: genesis], delivered: [shown])
-        #expect(old.delivered.isEmpty)
+        let after = [bibleRead(), psalter()]
+        let one = ShownReminder(identifier: today, body: "Today: Genesis 4–6", named: [genesisPart])
+        #expect(await marked([], after, showing: [one]).delivered.isEmpty)
+        // From the version before, which didn't say.
+        let old = ShownReminder(identifier: today, body: one.body, named: nil)
+        #expect(await marked([], after, sections: [970: genesis], showing: [old]).delivered.isEmpty)
     }
 
     /// Set by the version before for two plans, which it didn't say, beside a
@@ -349,10 +405,30 @@ import Testing
     @Test func anOlderReminderForTwoPlansDropsWhatWasRead() async {
         let third = ReadingPlan(id: "3", name: "Later", sourceID: 5, title: "Later", first: 0, count: 10, days: 5,
                                 started: .distantPast)
-        let centre = await marked([bible(), psalter(), third], [bible(done: 2, lastDone: at(9)), psalter(), third],
-                                  older: true)
+        let centre = await marked([bible(), psalter(), third], [bibleRead(), psalter(), third], older: true)
         #expect(bodies(centre)[13] == "Today: Psalms 1–5")
         #expect(bodies(centre)[14] == "Genesis 7–9 and Psalms 1–5")
+    }
+
+    /// The widgets may only not have been told of its work yet, so it used to
+    /// be dropped though still due.
+    @Test func anOlderReminderKeepsAPlanWhoseWorkTheWidgetsDoNotKnow() async {
+        let centre = await marked([bible(), psalter()], [bibleRead(), psalter()], sections: [970: genesis],
+                                  older: true)
+        #expect(bodies(centre)[13] == "Today: day 1 of 30")
+        #expect(bodies(centre)[14] == "Genesis 7–9 and day 1 of The Psalms in a month")
+    }
+
+    /// "Genesis 1" is in "Genesis 12", and isn't what it names.
+    @Test func anOlderReminderIsNotTakenToNameAChapterThatBeginsLikeItsOwn() async {
+        func chapter(_ id: String, first: Int, done: Int = 0) -> ReadingPlan {
+            ReadingPlan(id: id, name: "Plan \(id)", sourceID: 970, title: "The Holy Bible", first: first, count: 10,
+                        days: 10, done: done, started: .distantPast, lastDone: done > 0 ? at(9) : nil,
+                        lastDay: done > 0 ? done - 1 : nil)
+        }
+        let shown = ShownReminder(identifier: today, body: "Genesis 2 and Genesis 12", named: nil)
+        let after = [chapter("1", first: 0, done: 2), chapter("2", first: 0), chapter("3", first: 11)]
+        #expect(words(await marked([], after, showing: [shown])) == [today: "Today: Genesis 12"])
     }
 
     @Test func aReminderSaysWhichPlansItNames() throws {
@@ -404,28 +480,41 @@ private final class FakeReminderCentre: ReminderCentre, @unchecked Sendable {
     /// What waits, by identifier; nil for one put there by hand.
     var waiting: [String: ReadingReminder?]
     var pending: Set<String> { Set(waiting.keys) }
-    var delivered: Set<String>
+    /// What shows: the words, and the plans named where it says.
+    var showing: [String: ShownReminder]
+    var delivered: Set<String> { Set(showing.keys) }
     var removed: Set<String> = []
-    /// The plans those delivered say they name.
-    var naming: [String: Set<String>] = [:]
+    /// Those showing that were put up again.
+    var reworded: [ReadingReminder] = []
     /// Those waiting are from a version that didn't say which plans they name.
     var older = false
 
     init(pending: Set<String> = [], delivered: Set<String> = []) {
         waiting = Dictionary(uniqueKeysWithValues: pending.map { ($0, ReadingReminder?.none) })
-        self.delivered = delivered
+        showing = Dictionary(uniqueKeysWithValues: delivered.map {
+            ($0, ShownReminder(identifier: $0, body: "", named: nil))
+        })
     }
 
-    func pendingRequests() async -> [(identifier: String, fireDate: DateComponents?, named: [ReadingReminder.Part]?)] {
-        waiting.map { ($0.key, $0.value?.fireDate, older ? nil : $0.value?.parts) }
+    func pendingRequests() async -> [(reminder: ShownReminder, fireDate: DateComponents?)] {
+        waiting.map { identifier, set in
+            (ShownReminder(identifier: identifier, body: set?.body ?? "", named: older ? nil : set?.parts), set?.fireDate)
+        }
     }
-    func deliveredReminders() async -> [(identifier: String, named: Set<String>?)] {
-        delivered.map { ($0, naming[$0]) }
-    }
+    func deliveredReminders() async -> [ShownReminder] { Array(showing.values) }
     func removePending(_ identifiers: [String]) {
         removed.formUnion(identifiers)
         for identifier in identifiers { waiting.removeValue(forKey: identifier) }
     }
-    func removeDelivered(_ identifiers: [String]) { delivered.subtract(identifiers) }
+    func removeDelivered(_ identifiers: [String]) {
+        for identifier in identifiers { showing.removeValue(forKey: identifier) }
+    }
     func add(_ reminder: ReadingReminder) async { waiting[reminder.identifier] = .some(reminder) }
+    /// As the system does: one waiting with the identifier is replaced too.
+    func reword(_ reminder: ReadingReminder) async {
+        waiting.removeValue(forKey: reminder.identifier)
+        showing[reminder.identifier] = ShownReminder(identifier: reminder.identifier, body: reminder.body,
+                                                     named: reminder.parts)
+        reworded.append(reminder)
+    }
 }

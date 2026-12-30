@@ -53,6 +53,9 @@ public struct ReadingReminder: Sendable, Hashable {
     /// the work, and what it is called. All but the day are nil where only the
     /// app can tell, which is never so in a reminder the app sets.
     struct Part: Sendable, Hashable {
+        /// The day in a reminder that doesn't say which.
+        static let anyDay = -1
+
         let planID: String
         let day: Int
         var section: Int?
@@ -76,6 +79,14 @@ public struct ReadingReminder: Sendable, Hashable {
         String(format: "%@%04d-%02d-%02d", ReadingReminderSchedule.identifierPrefix,
                fireDate.year ?? 0, fireDate.month ?? 0, fireDate.day ?? 0)
     }
+}
+
+/// A reminder in Notification Centre: its identifier and words, and the plans
+/// it names where it says.
+public struct ShownReminder: Sendable, Hashable {
+    let identifier: String
+    let body: String
+    let named: [ReadingReminder.Part]?
 }
 
 extension ReadingPlan {
@@ -142,36 +153,71 @@ public enum ReadingReminderSchedule {
         return reminder(at: fire, due: due, calendar: calendar)
     }
 
-    /// What is left of the reminder the app set for `fire`, which `named`
-    /// these plans, once a day has been marked; nil when nothing is. Only
-    /// those plans: another may be due whose work isn't installed, which the
-    /// app doesn't remind of.
+    /// What is left of the reminder the app set for `fire`, once a day has
+    /// been marked; nil when nothing is. Only the plans it `named` count:
+    /// another may be due whose work isn't installed, which the app doesn't
+    /// remind of. One set by the version before doesn't say which it named, so
+    /// that is worked out from its `body`.
     ///
     /// The app writes down what is in each work a moment after it sets the
     /// reminders, so `sections` may not have one of them yet. Its reading then
     /// keeps the name the app gave it, and if the reader has since moved on to
     /// another day, that day goes by its number: the reminder neither loses a
     /// plan nor names what has been read.
-    ///
-    /// A reminder for several plans from the version before this doesn't say
-    /// which. By the time there are any sections the app has looked for every
-    /// plan's work, so one without them isn't installed and wasn't named.
-    /// With none yet, it is taken to name every plan due.
-    static func reminderLeft(at fire: Date, plans: [ReadingPlan], named: [ReadingReminder.Part]?,
+    static func reminderLeft(at fire: Date, plans: [ReadingPlan], named: [ReadingReminder.Part]?, body: String,
                              sections: [Int: [SectionHeader]], schedules: [String: ReadingSchedule],
-                             calendar: Calendar) -> ReadingReminder? {
-        if named == nil, !sections.isEmpty {
-            return reminder(at: fire, plans: plans, sections: sections, schedules: schedules, calendar: calendar)
-        }
+                             now: Date, calendar: Calendar) -> ReadingReminder? {
+        let named = named ?? guessed(body, on: fire, plans: plans, sections: sections, schedules: schedules,
+                                     now: now, calendar: calendar)
+        return left(at: fire, plans: plans, named: named, sections: sections, schedules: schedules,
+                    calendar: calendar) { plan, _ in plan.reminderDay(on: fire, calendar: calendar) }
+    }
+
+    private static func left(at fire: Date, plans: [ReadingPlan], named: [ReadingReminder.Part],
+                             sections: [Int: [SectionHeader]], schedules: [String: ReadingSchedule],
+                             calendar: Calendar,
+                             dueDay: (ReadingPlan, ReadingReminder.Part) -> Int?) -> ReadingReminder? {
         var due: [(plan: ReadingPlan, part: ReadingReminder.Part)] = []
         for plan in plans {
-            if let named, !named.contains(where: { $0.planID == plan.id }) { continue }
-            guard let day = plan.reminderDay(on: fire, calendar: calendar) else { continue }
+            guard let given = named.first(where: { $0.planID == plan.id }), let day = dueDay(plan, given)
+            else { continue }
             let known = portion(dayOf: plan, day, sections: sections, schedules: schedules)
-            let given = named?.first { $0.planID == plan.id && $0.day == day }
-            due.append((plan, known ?? given ?? ReadingReminder.Part(planID: plan.id, day: day)))
+            due.append((plan, known ?? (given.day == day ? given : ReadingReminder.Part(planID: plan.id, day: day))))
         }
         return reminder(at: fire, due: due, calendar: calendar)
+    }
+
+    /// The plans the version before's reminder for `date` named, by its words.
+    /// Any reading in them that `sections` can't account for may be any plan's,
+    /// and then every plan counts, rather than one still due be lost.
+    private static func guessed(_ body: String, on date: Date, plans: [ReadingPlan],
+                                sections: [Int: [SectionHeader]], schedules: [String: ReadingSchedule],
+                                now: Date, calendar: Calendar) -> [ReadingReminder.Part] {
+        let today = "Today: "
+        let words = body.hasPrefix(today) ? String(body.dropFirst(today.count)) : body
+        var found: [ReadingReminder.Part] = []
+        for plan in plans {
+            // At the reader's own pace, the day it was for may be the one just
+            // read, which is the last before the next.
+            var days = [plan.day(on: date, calendar: calendar)]
+            if !plan.byDate, plan.read(on: now, calendar: calendar) { days.insert(plan.lastDay, at: 0) }
+            for day in days.compactMap({ $0 }) {
+                guard let part = portion(dayOf: plan, day, sections: sections, schedules: schedules),
+                      let name = part.name, names(words, name)
+                else { continue }
+                found.append(part)
+                break
+            }
+        }
+        if !found.isEmpty, list(found.compactMap(\.name)) == words { return found }
+        return plans.map { ReadingReminder.Part(planID: $0.id, day: ReadingReminder.Part.anyDay) }
+    }
+
+    /// Whether `name` is one of those `list` joined into `words`: "Genesis 1"
+    /// isn't in "Genesis 12".
+    private static func names(_ words: String, _ name: String) -> Bool {
+        let pattern = "(^|, | and )" + NSRegularExpression.escapedPattern(for: name) + "($|, | and )"
+        return words.range(of: pattern, options: .regularExpression) != nil
     }
 
     /// Day `day` of `plan` as a reminder names it, or nil without its work's
@@ -219,21 +265,28 @@ public enum ReadingReminderSchedule {
         plans.contains { $0.reminderDay(on: now, calendar: calendar) != nil }
     }
 
-    /// Whether the reminder shown as `identifier` should stay: until the day
-    /// it named is read. Going by the date, an earlier day can have been caught
-    /// up on while today's waits, and that day's reminder goes; at the reader's
-    /// own pace, an earlier one still names the reading that is next. Only the
-    /// plans it `named` count, where that is known: another still to be read is
+    /// What is left of a reminder already showing, or nil when it should go.
+    /// Each plan it named stays in it until the day it named is read. Going by
+    /// the date, an earlier day can have been caught up on while today's waits,
+    /// and that day's reminder goes; at the reader's own pace, an earlier one
+    /// still names the reading that is next. Another plan still to be read is
     /// no reason to keep it.
-    public static func staysShown(_ identifier: String, plans all: [ReadingPlan], named: Set<String>? = nil,
-                                  now: Date = .now, calendar: Calendar = .current) -> Bool {
-        let plans = all.filter { named?.contains($0.id) ?? true }
-        guard isUnread(plans, on: now, calendar: calendar) else { return false }
-        let parts = identifier.dropFirst(identifierPrefix.count).split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3,
-              let shown = calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
-        else { return true }
-        return plans.contains { $0.reminderDay(on: $0.byDate ? shown : now, calendar: calendar) != nil }
+    public static func stillShown(_ reminder: ShownReminder, plans: [ReadingPlan], sections: [Int: [SectionHeader]],
+                                  schedules: [String: ReadingSchedule] = [:], now: Date = .now,
+                                  calendar: Calendar = .current) -> ReadingReminder? {
+        let date = reminder.identifier.dropFirst(identifierPrefix.count).split(separator: "-").compactMap { Int($0) }
+        guard date.count == 3,
+              let shown = calendar.date(from: DateComponents(year: date[0], month: date[1], day: date[2]))
+        else { return nil }
+        let named = reminder.named ?? guessed(reminder.body, on: shown, plans: plans, sections: sections,
+                                              schedules: schedules, now: now, calendar: calendar)
+        let its = plans.filter { plan in named.contains { $0.planID == plan.id } }
+        guard isUnread(its, on: now, calendar: calendar) else { return nil }
+        return left(at: shown, plans: its, named: named, sections: sections, schedules: schedules,
+                    calendar: calendar) { plan, part in
+            let day = plan.reminderDay(on: plan.byDate ? shown : now, calendar: calendar)
+            return part.day == ReadingReminder.Part.anyDay || part.day == day ? day : nil
+        }
     }
 
     /// "Genesis 4–6", or "Chapter I. Of the Holy Scripture and 2 more".
@@ -314,13 +367,16 @@ public enum ReadingReminderOutlook: Sendable, Hashable {
 /// test's stand-in.
 protocol ReminderCentre: Sendable {
     /// The notifications waiting, each with the day and time it comes where
-    /// it has them, and the plans it names where it says.
-    func pendingRequests() async -> [(identifier: String, fireDate: DateComponents?, named: [ReadingReminder.Part]?)]
-    /// Those showing, and the ids of the plans each names where it says.
-    func deliveredReminders() async -> [(identifier: String, named: Set<String>?)]
+    /// it has them.
+    func pendingRequests() async -> [(reminder: ShownReminder, fireDate: DateComponents?)]
+    /// Those showing.
+    func deliveredReminders() async -> [ShownReminder]
     func removePending(_ identifiers: [String])
     func removeDelivered(_ identifiers: [String])
     func add(_ reminder: ReadingReminder) async
+    /// Puts `reminder` over the one showing with its identifier, quietly. It
+    /// would also replace one waiting with that identifier.
+    func reword(_ reminder: ReadingReminder) async
 }
 
 #if canImport(UserNotifications)
@@ -355,21 +411,22 @@ public enum ReadingReminderScheduler {
     }
 
     /// Replaces the pending reminders with `reminders` (none clears them).
-    /// One already shown stays while `staysShown` says so of its identifier
-    /// and the ids of the plans it names, where it says
-    /// (`ReadingReminderSchedule.staysShown`), and is otherwise taken away.
+    /// One already shown is left as `stillShown` says
+    /// (`ReadingReminderSchedule.stillShown`): as it is, naming fewer plans, or
+    /// taken away.
     ///
     /// One at a time, in the order asked: working out the days ahead takes a
     /// moment, and a set begun before the reader turned the reminder off could
     /// otherwise be put up after it was cleared away.
     @MainActor
     public static func replace(with reminders: [ReadingReminder],
-                               staysShown: @escaping @Sendable (String, Set<String>?) -> Bool) async {
+                               stillShown: @escaping @Sendable (ShownReminder) -> ReadingReminder?) async {
         let previous = replacing
         let task = Task { @MainActor in
             await previous?.value
             let enabled = ReadingReminderSettings.isEnabled()
-            await put(enabled ? reminders : [], staysShown: { enabled && staysShown($0, $1) }, in: SystemReminderCentre())
+            await put(enabled ? reminders : [], stillShown: { enabled ? stillShown($0) : nil },
+                      in: SystemReminderCentre())
         }
         replacing = task
         await task.value
@@ -381,15 +438,36 @@ public enum ReadingReminderScheduler {
     /// (the same identifier replaces it) rather than taken away first:
     /// taking away happens in the background, after the call returns, and is
     /// kept to the days no longer wanted so that it can't meet a new one.
-    static func put(_ reminders: [ReadingReminder], staysShown: @Sendable (String, Set<String>?) -> Bool,
+    static func put(_ reminders: [ReadingReminder], stillShown: @Sendable (ShownReminder) -> ReadingReminder?,
                     in centre: some ReminderCentre) async {
         let wanted = Set(reminders.map(\.identifier))
-        let stale = await centre.pendingRequests().map(\.identifier).filter { isReminder($0) && !wanted.contains($0) }
+        let stale = await centre.pendingRequests().map(\.reminder.identifier)
+            .filter { isReminder($0) && !wanted.contains($0) }
         if !stale.isEmpty { centre.removePending(stale) }
-        let done = await centre.deliveredReminders()
-            .filter { isReminder($0.identifier) && !staysShown($0.identifier, $0.named) }.map(\.identifier)
-        if !done.isEmpty { centre.removeDelivered(done) }
+        await tidy(waiting: wanted, stillShown: stillShown, in: centre)
         for reminder in reminders { await centre.add(reminder) }
+    }
+
+    /// Leaves each reminder showing as `stillShown` says. One of a day whose
+    /// reminder is still `waiting`, the reader having moved it to later, goes
+    /// instead of being worded again: that would replace the one waiting, which
+    /// says the same.
+    private static func tidy(waiting: Set<String>, stillShown: @Sendable (ShownReminder) -> ReadingReminder?,
+                             in centre: some ReminderCentre) async {
+        var done: [String] = []
+        for shown in await centre.deliveredReminders() where isReminder(shown.identifier) {
+            guard let left = stillShown(shown) else {
+                done.append(shown.identifier)
+                continue
+            }
+            if left.body == shown.body { continue }
+            if waiting.contains(shown.identifier) {
+                done.append(shown.identifier)
+            } else {
+                await centre.reword(left)
+            }
+        }
+        if !done.isEmpty { centre.removeDelivered(done) }
     }
 
     /// Brings the reminders into line with a day marked read on a widget. The
@@ -422,31 +500,30 @@ public enum ReadingReminderScheduler {
     /// reminder is on stay the app's to decide.
     ///
     /// Each is worded from the plans it named when the app set it
-    /// (`ReadingReminderSchedule.reminderLeft`), and one already showing goes
-    /// once they are read. One showing that doesn't say which it names is from
-    /// the version before, and named none whose work isn't installed.
+    /// (`ReadingReminderSchedule.reminderLeft`), and so is one already showing,
+    /// which goes once they are read (`ReadingReminderSchedule.stillShown`).
     static func correct(plans: [ReadingPlan], sections: [Int: [SectionHeader]],
                         schedules: [String: ReadingSchedule] = [:], now: Date = .now,
                         calendar: Calendar = .current, in centre: some ReminderCentre) async {
         var done: [String] = []
         var reworded: [ReadingReminder] = []
-        for (identifier, fireDate, named) in await centre.pendingRequests() where isReminder(identifier) {
+        var waiting: Set<String> = []
+        for (waits, fireDate) in await centre.pendingRequests() where isReminder(waits.identifier) {
             guard let fire = fireDate.flatMap({ calendar.date(from: $0) }) else { continue }
             if let reminder = ReadingReminderSchedule.reminderLeft(
-                at: fire, plans: plans, named: named, sections: sections, schedules: schedules, calendar: calendar) {
+                at: fire, plans: plans, named: waits.named, body: waits.body, sections: sections, schedules: schedules,
+                now: now, calendar: calendar) {
                 reworded.append(reminder)
+                waiting.insert(waits.identifier)
             } else {
-                done.append(identifier)
+                done.append(waits.identifier)
             }
         }
         if !done.isEmpty { centre.removePending(done) }
-        let installed = sections.isEmpty ? plans : plans.filter { sections[$0.sourceID] != nil }
-        let shown = await centre.deliveredReminders().filter {
-            isReminder($0.identifier) && !ReadingReminderSchedule.staysShown(
-                $0.identifier, plans: $0.named == nil ? installed : plans, named: $0.named, now: now,
-                calendar: calendar)
-        }.map(\.identifier)
-        if !shown.isEmpty { centre.removeDelivered(shown) }
+        await tidy(waiting: waiting, stillShown: {
+            ReadingReminderSchedule.stillShown($0, plans: plans, sections: sections, schedules: schedules, now: now,
+                                               calendar: calendar)
+        }, in: centre)
         for reminder in reworded { await centre.add(reminder) }
     }
 
@@ -482,7 +559,9 @@ public enum ReadingReminderScheduler {
     /// say. The version before this wrote down only a single plan's portion.
     static func parts(from userInfo: [AnyHashable: Any]) -> [ReadingReminder.Part]? {
         guard let named = userInfo[plansKey] as? [[String: Any]] else {
-            return (userInfo[planKey] as? String).map { [ReadingReminder.Part(planID: $0, day: -1)] }
+            return (userInfo[planKey] as? String).map {
+                [ReadingReminder.Part(planID: $0, day: ReadingReminder.Part.anyDay)]
+            }
         }
         return named.compactMap { part in
             guard let id = part[planKey] as? String, let day = part[dayKey] as? Int else { return nil }
@@ -501,18 +580,19 @@ struct SystemReminderCentre: ReminderCentre {
     private static let logger = Logger(subsystem: "site.spencersmith.council", category: "Reminders")
     private var centre: UNUserNotificationCenter { .current() }
 
-    func pendingRequests() async -> [(identifier: String, fireDate: DateComponents?, named: [ReadingReminder.Part]?)] {
+    func pendingRequests() async -> [(reminder: ShownReminder, fireDate: DateComponents?)] {
         await centre.pendingNotificationRequests().map {
-            ($0.identifier, ($0.trigger as? UNCalendarNotificationTrigger)?.dateComponents,
-             ReadingReminderScheduler.parts(from: $0.content.userInfo))
+            (Self.reminder($0), ($0.trigger as? UNCalendarNotificationTrigger)?.dateComponents)
         }
     }
 
-    func deliveredReminders() async -> [(identifier: String, named: Set<String>?)] {
-        await centre.deliveredNotifications().map { shown in
-            let named = ReadingReminderScheduler.parts(from: shown.request.content.userInfo)
-            return (shown.request.identifier, named.map { Set($0.map(\.planID)) })
-        }
+    func deliveredReminders() async -> [ShownReminder] {
+        await centre.deliveredNotifications().map { Self.reminder($0.request) }
+    }
+
+    private static func reminder(_ request: UNNotificationRequest) -> ShownReminder {
+        ShownReminder(identifier: request.identifier, body: request.content.body,
+                      named: ReadingReminderScheduler.parts(from: request.content.userInfo))
     }
 
     func removePending(_ identifiers: [String]) {
@@ -524,13 +604,22 @@ struct SystemReminderCentre: ReminderCentre {
     }
 
     func add(_ reminder: ReadingReminder) async {
+        let trigger = UNCalendarNotificationTrigger(dateMatching: reminder.fireDate, repeats: false)
+        await add(reminder, trigger: trigger, quietly: false)
+    }
+
+    func reword(_ reminder: ReadingReminder) async {
+        await add(reminder, trigger: nil, quietly: true)
+    }
+
+    private func add(_ reminder: ReadingReminder, trigger: UNNotificationTrigger?, quietly: Bool) async {
         let content = UNMutableNotificationContent()
         content.title = reminder.title
         content.body = reminder.body
-        content.sound = .default
+        content.sound = quietly ? nil : .default
+        content.interruptionLevel = quietly ? .passive : .active
         content.threadIdentifier = "reading-plans"
         content.userInfo = ReadingReminderScheduler.userInfo(of: reminder)
-        let trigger = UNCalendarNotificationTrigger(dateMatching: reminder.fireDate, repeats: false)
         do {
             try await centre.add(UNNotificationRequest(identifier: reminder.identifier, content: content,
                                                        trigger: trigger))

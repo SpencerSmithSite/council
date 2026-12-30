@@ -374,13 +374,14 @@ final class AppModel {
         let run = reminderRun
         guard ReadingReminderSettings.isEnabled() else {
             reminderOutlook = .whenOff(plans: readingPlans.plans())
-            await ReadingReminderScheduler.replace(with: [], staysShown: { _, _ in false })
+            await ReadingReminderScheduler.replace(with: [], stillShown: { _ in nil })
             return
         }
         // Before the library opens there are no portions to name; `start`
         // calls again once it has.
         guard let library else { return }
-        let plans = readingPlans.plans().filter { !$0.isFinished }
+        // One finished today may still be named in a reminder showing.
+        let plans = readingPlans.plans().filter { !$0.isFinished || $0.read(on: .now) }
         var sections: [Int: [SectionHeader]] = [:]
         for plan in plans where sections[plan.sourceID] == nil {
             do {
@@ -407,8 +408,8 @@ final class AppModel {
                                                  installed: Set(sections.keys))
         // The rest can't be reminded of, so they keep no reminder showing.
         let installed = plans.filter { sections[$0.sourceID] != nil }
-        await ReadingReminderScheduler.replace(with: reminders) {
-            ReadingReminderSchedule.staysShown($0, plans: installed, named: $1)
+        await ReadingReminderScheduler.replace(with: reminders) { [sections, schedules] in
+            ReadingReminderSchedule.stillShown($0, plans: installed, sections: sections, schedules: schedules)
         }
     }
 
@@ -624,6 +625,7 @@ final class ReadingReminderDelegate: NSObject, UNUserNotificationCenterDelegate 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
                                             willPresent notification: UNNotification) async
         -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        // One worded again after a day was read only takes the old one's place.
+        notification.request.content.interruptionLevel == .passive ? .list : [.banner, .list, .sound]
     }
 }
