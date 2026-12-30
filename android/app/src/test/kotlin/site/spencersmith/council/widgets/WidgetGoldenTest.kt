@@ -147,7 +147,8 @@ class WidgetGoldenTest {
             "title" to reminder?.title, "body" to reminder?.body,
             "opening" to reminder?.opening?.let { listOf(it.planId, it.sourceId, it.section) },
             "plans" to reminder?.parts?.map { listOf(it.planId, it.day, it.section, it.name) },
-        ) + (case.text("shown")?.let { mapOf("stays" to ReadingReminder.staysShown(LocalDate.parse(it), on, zone, plans)) } ?: emptyMap())
+        ) + (case.text("shown")?.let { mapOf("stays" to
+            (ReadingReminder.stillShown(LocalDate.parse(it), on, zone, plans, null, "", titles) { schedule } != null)) } ?: emptyMap())
     }
 
     private fun link(case: JSONObject): String = when (case.getString("to")) {

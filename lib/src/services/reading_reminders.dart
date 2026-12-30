@@ -99,8 +99,10 @@ class ReminderOpening {
 }
 
 /// One plan in a reminder: which of its days is due, where that starts in the
-/// work, and what it is called.
-typedef ReminderPart = ({String planId, int day, int section, String name});
+/// work, and what it is called. The last two are null in a reminder a widget
+/// has reworded without knowing the work (PlanReminders.kt). The day is
+/// [ReadingReminder.anyDay] where an older version's reminder didn't say.
+typedef ReminderPart = ({String planId, int day, int? section, String? name});
 
 /// One day's reminder: when it comes, what it says, which plans it is of, and
 /// what a tap opens.
@@ -129,30 +131,41 @@ class ReadingReminder {
   /// What the notification carries: the portion a tap opens, if there is one,
   /// and the plans it names. A widget that marks a day with the app closed
   /// rewords the reminder from those (PlanReminders.kt).
-  String get payload => jsonEncode({
-        ...?opening?.toJson(),
-        'plans': [
-          for (final p in parts)
-            {
-              'planId': p.planId,
-              'day': p.day,
-              'section': p.section,
-              'name': p.name,
-            }
-        ],
-      });
+  String get payload => jsonEncode({...?opening?.toJson(), 'plans': _parts});
 
   /// The plans again, as the notification's group. That is the one thing it
-  /// carries that can be read back once it is showing, when they decide whether
-  /// it stays ([ReadingReminderSchedule.staysShown]).
-  String get group => jsonEncode([for (final p in parts) p.planId]);
+  /// carries that can be read back once it is showing, when they decide what is
+  /// left of it ([ReadingReminderSchedule.stillShown]).
+  String get group => jsonEncode(_parts);
 
-  /// The ids in a shown reminder's [group], or null for one that doesn't say:
+  List<Map<String, Object>> get _parts => [
+        for (final p in parts)
+          {
+            'planId': p.planId,
+            'day': p.day,
+            if (p.section case final section?) 'section': section,
+            if (p.name case final name?) 'name': name,
+          }
+      ];
+
+  static const anyDay = -1;
+
+  /// The plans in a shown reminder's [group], or null for one that doesn't say:
   /// set by an older version.
-  static Set<String>? plansIn(String? group) {
+  static List<ReminderPart>? partsIn(String? group) {
     try {
       final raw = jsonDecode(group ?? '');
-      return raw is List ? {...raw.whereType<String>()} : null;
+      if (raw is! List) return null;
+      return [
+        for (final item in raw)
+          if (item case {'planId': final String planId, 'day': final int day})
+            (
+              planId: planId,
+              day: day,
+              section: item['section'] as int?,
+              name: item['name'] as String?,
+            )
+      ];
     } on FormatException {
       return null;
     }
@@ -195,53 +208,73 @@ class ReadingReminderSchedule {
       final fire = DateTime(
           now.year, now.month, now.day + offset, minutes ~/ 60, minutes % 60);
       if (!fire.isAfter(now)) continue;
-      final due = <(ReadingPlan, ReminderPart)>[];
-      for (final plan in plans) {
-        final names = titles[plan.sourceId];
-        final day = plan.reminderDay(fire);
-        if (names == null || day == null) continue;
-        final calendar =
-            plan.schedule == null ? null : calendars[plan.schedule];
-        final readings = plan.readings(day, names, calendar);
-        if (readings.isEmpty || readings.any((r) => r.end > names.length)) {
-          continue;
-        }
-        // A calendar's day is a few readings, named one by one ("Genesis 1,
-        // Matthew 1, Ezra 1 and Acts 1"); a stretch's is one portion.
-        final name = plan.schedule != null
-            ? list([for (final r in readings) r.label ?? ''])
-            : portionName(PortionTitle.of(
-                names, readings.first.start, readings.first.end));
-        due.add((
-          plan,
-          (planId: plan.id, day: day, section: readings.first.start, name: name)
-        ));
-      }
-      if (due.isEmpty) continue;
-      if (due.length == 1) {
-        final (plan, part) = due.first;
-        out.add(ReadingReminder(
-          when: fire,
-          title: plan.name,
-          body: 'Today: ${part.name}',
-          opening: ReminderOpening(
-            planId: plan.id,
-            sourceId: plan.sourceId,
-            title: plan.title,
-            section: part.section,
-          ),
-          parts: [part],
-        ));
-      } else {
-        out.add(ReadingReminder(
-          when: fire,
-          title: 'Today’s reading',
-          body: list([for (final (_, part) in due) part.name]),
-          parts: [for (final (_, part) in due) part],
-        ));
-      }
+      final reminder = _of(fire, [
+        for (final plan in plans)
+          if (plan.reminderDay(fire) case final day?)
+            if (_part(plan, day, titles, calendars) case final part?)
+              (plan, part)
+      ]);
+      if (reminder != null) out.add(reminder);
     }
     return out;
+  }
+
+  /// Day [day] of [plan] as a reminder names it, or null without its work's
+  /// titles or its calendar.
+  static ReminderPart? _part(ReadingPlan plan, int day,
+      Map<int, List<String?>> titles, Map<String, ReadingSchedule> calendars) {
+    final names = titles[plan.sourceId];
+    if (names == null) return null;
+    final calendar = plan.schedule == null ? null : calendars[plan.schedule];
+    final readings = plan.readings(day, names, calendar);
+    if (readings.isEmpty || readings.any((r) => r.end > names.length)) {
+      return null;
+    }
+    // A calendar's day is a few readings, named one by one ("Genesis 1,
+    // Matthew 1, Ezra 1 and Acts 1"); a stretch's is one portion.
+    final name = plan.schedule != null
+        ? list([for (final r in readings) r.label ?? ''])
+        : portionName(
+            PortionTitle.of(names, readings.first.start, readings.first.end));
+    return (
+      planId: plan.id,
+      day: day,
+      section: readings.first.start,
+      name: name
+    );
+  }
+
+  /// The reminder that names [due]. A day with no name goes by its number.
+  static ReadingReminder? _of(
+      DateTime when, List<(ReadingPlan, ReminderPart)> due) {
+    if (due.isEmpty) return null;
+    final parts = [for (final (_, part) in due) part];
+    if (due.length > 1) {
+      return ReadingReminder(
+        when: when,
+        title: 'Today’s reading',
+        body: list([
+          for (final (plan, part) in due)
+            part.name ?? 'day ${part.day + 1} of ${plan.name}'
+        ]),
+        parts: parts,
+      );
+    }
+    final (plan, part) = due.single;
+    return ReadingReminder(
+      when: when,
+      title: plan.name,
+      body: 'Today: ${part.name ?? 'day ${part.day + 1} of ${plan.days}'}',
+      opening: part.section == null
+          ? null
+          : ReminderOpening(
+              planId: plan.id,
+              sourceId: plan.sourceId,
+              title: plan.title,
+              section: part.section!,
+            ),
+      parts: parts,
+    );
   }
 
   /// Whether any plan's reading for [now]'s day is still to do, so a
@@ -249,21 +282,91 @@ class ReadingReminderSchedule {
   static bool isUnread(List<ReadingPlan> plans, DateTime now) =>
       plans.any((p) => p.reminderDay(now) != null);
 
-  /// Whether the reminder shown as [id] ([ReadingReminder.id]) should stay:
-  /// until the day it named is read. Going by the date, an earlier day can have
-  /// been caught up on while today's waits, and that day's reminder goes; at the
-  /// reader's own pace, an earlier one still names the reading that is next.
-  /// Only the plans it [named] count, where that is known: another still to be
-  /// read is no reason to keep it.
-  static bool staysShown(int id, List<ReadingPlan> plans, DateTime now,
-      {Set<String>? named}) {
+  /// What is left of the reminder showing as [id] ([ReadingReminder.id]), or
+  /// null when it should go. Each plan it [named] stays in it until the day it
+  /// named is read. Going by the date, an earlier day can have been caught up
+  /// on while today's waits, and that day's reminder goes; at the reader's own
+  /// pace, an earlier one still names the reading that is next. Another plan
+  /// still to be read is no reason to keep it.
+  ///
+  /// A reminder set by an older version doesn't say which plans it named, so
+  /// that is worked out from its [body].
+  static ReadingReminder? stillShown(
+    int id, {
+    required List<ReminderPart>? named,
+    required String body,
+    required List<ReadingPlan> plans,
+    required Map<int, List<String?>> titles,
+    required DateTime now,
+    Map<String, ReadingSchedule> calendars = const {},
+  }) {
     final shown = DateTime(id ~/ 10000, id ~/ 100 % 100, id % 100);
+    final parts = {
+      for (final part
+          in named ?? _guessed(body, shown, now, plans, titles, calendars))
+        part.planId: part
+    };
     final its = [
       for (final p in plans)
-        if (named?.contains(p.id) ?? true) p
+        if (parts.containsKey(p.id)) p
     ];
-    return isUnread(its, now) &&
-        its.any((p) => p.reminderDay(p.byDate ? shown : now) != null);
+    if (!isUnread(its, now)) return null;
+    return _of(shown, [
+      for (final p in its)
+        if (p.reminderDay(p.byDate ? shown : now) case final day?
+            when parts[p.id]!.day == ReadingReminder.anyDay ||
+                parts[p.id]!.day == day)
+          (
+            p,
+            _part(p, day, titles, calendars) ??
+                (
+                  planId: p.id,
+                  day: day,
+                  section: parts[p.id]!.section,
+                  name: parts[p.id]!.name
+                )
+          )
+    ]);
+  }
+
+  /// The plans an older version's reminder for [date] named, by its words. Any
+  /// reading in them that [titles] can't account for may be any plan's, and
+  /// then every plan counts, rather than one still due be lost.
+  static List<ReminderPart> _guessed(
+      String body,
+      DateTime date,
+      DateTime now,
+      List<ReadingPlan> plans,
+      Map<int, List<String?>> titles,
+      Map<String, ReadingSchedule> calendars) {
+    final words =
+        body.startsWith('Today: ') ? body.substring('Today: '.length) : body;
+    final found = <ReminderPart>[];
+    for (final plan in plans) {
+      // At the reader's own pace, the day it was for may be the one just read.
+      final days = plan.byDate
+          ? [plan.dayOn(date)]
+          : [if (plan.readOn(now)) plan.lastDay, plan.nextUnread];
+      for (final day in days.nonNulls) {
+        final part = _part(plan, day, titles, calendars);
+        if (part == null || !_names(words, part.name!)) continue;
+        found.add(part);
+        break;
+      }
+    }
+    if (found.isNotEmpty &&
+        list([for (final part in found) part.name!]) == words) {
+      return found;
+    }
+    return [
+      for (final plan in plans)
+        (
+          planId: plan.id,
+          day: ReadingReminder.anyDay,
+          section: null,
+          name: null
+        )
+    ];
   }
 
   /// "Genesis 4–6", or "Chapter I. Of the Holy Scripture and 2 more sections".
@@ -272,6 +375,11 @@ class ReadingReminderSchedule {
         1 => '${title.title} and the next section',
         _ => '${title.title} and ${title.more} more sections',
       };
+
+  /// Whether [name] is one of those [list] joined into [words]: "Genesis 1"
+  /// isn't in "Genesis 12".
+  static bool _names(String words, String name) =>
+      RegExp('(^|, | and )${RegExp.escape(name)}(\$|, | and )').hasMatch(words);
 
   /// "Genesis 4–6 and Psalms 12"; "A, B and C".
   static String list(List<String> names) {
@@ -381,7 +489,11 @@ class ReadingReminders {
 
   static final instance = ReadingReminders._();
 
-  static bool get supported => !kIsWeb && Platform.isAndroid;
+  static bool get supported =>
+      supportedInTest || (!kIsWeb && Platform.isAndroid);
+
+  @visibleForTesting
+  static bool supportedInTest = false;
 
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
@@ -398,7 +510,8 @@ class ReadingReminders {
   /// its switch; null until it is worked out.
   final outlook = ValueNotifier<ReadingReminderOutlook?>(null);
 
-  static AndroidNotificationDetails _details(ReadingReminder reminder) =>
+  static AndroidNotificationDetails _details(ReadingReminder reminder,
+          {bool again = false}) =>
       AndroidNotificationDetails(
         'reading_plan',
         'Reading plan reminder',
@@ -406,6 +519,8 @@ class ReadingReminders {
         icon: 'ic_stat_reading',
         category: AndroidNotificationCategory.reminder,
         groupKey: reminder.group,
+        // One already showing that only loses a plan makes no sound.
+        onlyAlertOnce: again,
       );
 
   /// Sets the plugin up, and takes the tap that launched the app, if one
@@ -467,20 +582,21 @@ class ReadingReminders {
       final settings = await ReadingReminderSettings.load();
       var reminders = const <ReadingReminder>[];
       var plans = const <ReadingPlan>[];
+      final titles = <int, List<String?>>{};
+      final calendars = <String, ReadingSchedule>{};
       ReadingReminderOutlook? ahead;
       final titlesOf = sectionTitles;
       if (settings.enabled && titlesOf != null) {
+        // One finished today may still be named in a reminder showing.
         plans = [
           for (final p in await ReadingPlanStore().load())
-            if (!p.isFinished) p
+            if (!p.isFinished || p.readOn(at)) p
         ];
-        final titles = <int, List<String?>>{};
         for (final plan in plans) {
           if (titles.containsKey(plan.sourceId)) continue;
           final found = await titlesOf(plan.sourceId);
           if (found.isNotEmpty) titles[plan.sourceId] = found;
         }
-        final calendars = <String, ReadingSchedule>{};
         for (final plan in plans) {
           final id = plan.schedule;
           if (id == null || calendars.containsKey(id)) continue;
@@ -509,12 +625,41 @@ class ReadingReminders {
       if (run != _runs) return;
       outlook.value = ahead;
       // Council posts no other notifications, so these are all reminders.
-      // One already shown stays until its day is read; one caught up on while
-      // today's waits goes at the end.
+      // One already shown stays until its day is read.
       if (ReadingReminderSchedule.isUnread(plans, at)) {
         await _plugin.cancelAllPendingNotifications();
       } else {
         await _plugin.cancelAll();
+      }
+      // Before any is set again: taking away one that is showing takes away the
+      // alarm for its day too, which may be this evening's.
+      try {
+        for (final shown in await _plugin.getActiveNotifications()) {
+          if (run != _runs) return;
+          final id = shown.id;
+          if (id == null) continue;
+          final left = ReadingReminderSchedule.stillShown(id,
+              named: ReadingReminder.partsIn(shown.groupKey),
+              body: shown.body ?? '',
+              plans: plans,
+              titles: titles,
+              now: at,
+              calendars: calendars);
+          if (left == null) {
+            await _plugin.cancel(id: id);
+          } else if (left.body != shown.body) {
+            await _plugin.show(
+              id: id,
+              title: left.title,
+              body: left.body,
+              notificationDetails:
+                  NotificationDetails(android: _details(left, again: true)),
+              payload: left.payload,
+            );
+          }
+        }
+      } catch (e) {
+        debugPrint('Reminders already showing were left as they were: $e');
       }
       for (final r in reminders) {
         if (run != _runs) return;
@@ -532,16 +677,6 @@ class ReadingReminders {
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           payload: r.payload,
         );
-      }
-      // Last, so that failing to look can't leave none waiting.
-      for (final shown in await _plugin.getActiveNotifications()) {
-        if (run != _runs) return;
-        final id = shown.id;
-        final named = ReadingReminder.plansIn(shown.groupKey);
-        if (id != null &&
-            !ReadingReminderSchedule.staysShown(id, plans, at, named: named)) {
-          await _plugin.cancel(id: id);
-        }
       }
     } catch (e) {
       debugPrint('Reading reminders not scheduled: $e');

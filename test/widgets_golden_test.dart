@@ -165,15 +165,16 @@ void main() {
           for (final p in (c['plans'] as List).cast<Map<String, dynamic>>())
             ReadingPlan.fromJson(localised(p, c['zone'] as String))!
         ];
+        final titles = {
+          970: kingJames,
+          for (final MapEntry(:key, :value) in works.entries)
+            int.parse(key): [
+              for (final t in (value as List)) t == '' ? null : t as String
+            ],
+        };
         final reminder = ReadingReminderSchedule.reminders(
           plans: plans,
-          titles: {
-            970: kingJames,
-            for (final MapEntry(:key, :value) in works.entries)
-              int.parse(key): [
-                for (final t in (value as List)) t == '' ? null : t as String
-              ],
-          },
+          titles: titles,
           minutes: ReadingReminderSettings.defaultMinutes,
           now: on,
           calendars: {'mcheyne': mcheyne},
@@ -194,8 +195,16 @@ void main() {
             expected['plans']);
         if (c['shown'] case final String shown) {
           expect(
-              ReadingReminderSchedule.staysShown(
-                  int.parse(shown.replaceAll('-', '')), plans, on),
+              ReadingReminderSchedule.stillShown(
+                    int.parse(shown.replaceAll('-', '')),
+                    named: null,
+                    body: '',
+                    plans: plans,
+                    titles: titles,
+                    now: on,
+                    calendars: {'mcheyne': mcheyne},
+                  ) !=
+                  null,
               expected['stays']);
         }
       });

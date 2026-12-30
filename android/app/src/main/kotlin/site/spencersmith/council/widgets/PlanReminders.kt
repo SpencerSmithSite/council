@@ -1,10 +1,12 @@
 package site.spencersmith.council.widgets
 
 import android.app.AlarmManager
+import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.service.notification.StatusBarNotification
 import com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver
 import org.json.JSONArray
 import org.json.JSONException
@@ -35,16 +37,21 @@ data class ReadingReminder(val title: String, val body: String, val opening: Ope
     val payload: String
         get() = JSONObject().apply {
             opening?.let { put("planId", it.planId).put("sourceId", it.sourceId).put("title", it.title).put("section", it.section) }
-            put(PLANS, JSONArray(parts.map {
-                JSONObject().put("planId", it.planId).put("day", it.day).put("section", it.section).put("name", it.name)
-            }))
+            put(PLANS, named())
         }.toString()
 
     /** The plans again, to be read back once it is showing; Dart's `ReadingReminder.group`. */
-    val group: String get() = JSONArray(parts.map { it.planId }).toString()
+    val group: String get() = named().toString()
+
+    private fun named() = JSONArray(parts.map {
+        JSONObject().put("planId", it.planId).put("day", it.day).put("section", it.section).put("name", it.name)
+    })
 
     companion object {
         private const val PLANS = "plans"
+
+        /** The day of a [Part] in a reminder that doesn't say which. */
+        const val ANY_DAY = -1
 
         /**
          * The plans a reminder carrying [payload] names, or null if it doesn't
@@ -52,21 +59,21 @@ data class ReadingReminder(val title: String, val body: String, val opening: Ope
          */
         fun named(payload: String?): List<Part>? = try {
             val raw = JSONObject(payload.orEmpty())
-            raw.optJSONArray(PLANS)?.let { list ->
-                (0 until list.length()).map { list.getJSONObject(it) }.map {
-                    Part(it.getString("planId"), it.getInt("day"), it.opt("section") as? Int, it.opt("name") as? String)
-                }
-            } ?: (raw.opt("planId") as? String)?.let { listOf(Part(it, -1, null, null)) }
+            raw.optJSONArray(PLANS)?.let(::parts)
+                ?: (raw.opt("planId") as? String)?.let { listOf(Part(it, ANY_DAY, null, null)) }
         } catch (_: JSONException) {
             null
         }
 
-        /** The ids in a shown reminder's [group], or null if it doesn't say. */
-        fun plansIn(group: String?): Set<String>? = try {
-            val list = JSONArray(group.orEmpty())
-            (0 until list.length()).mapTo(mutableSetOf()) { list.getString(it) }
+        /** The plans in a shown reminder's [group], or null if it doesn't say. */
+        fun partsIn(group: String?): List<Part>? = try {
+            parts(JSONArray(group.orEmpty()))
         } catch (_: JSONException) {
             null
+        }
+
+        private fun parts(list: JSONArray): List<Part> = (0 until list.length()).map { list.getJSONObject(it) }.map {
+            Part(it.getString("planId"), it.getInt("day"), it.opt("section") as? Int, it.opt("name") as? String)
         }
 
         /** The app's reminder for [date], or null when none of the plans it can name is due. */
@@ -78,33 +85,75 @@ data class ReadingReminder(val title: String, val body: String, val opening: Ope
         })
 
         /**
-         * What is left of the reminder the app set for [date], which [named]
-         * these plans, once a day has been marked; null when nothing is. Only
-         * those plans: another may be due whose work isn't installed, which the
-         * app doesn't remind of.
+         * What is left of the reminder the app set for [date], once a day has
+         * been marked; null when nothing is. Only the plans it [named] count:
+         * another may be due whose work isn't installed, which the app doesn't
+         * remind of. One set by the version before doesn't say which it named,
+         * so that is worked out from its [body].
          *
          * The app writes down what is in each work a moment after it sets the
          * reminders, so [titles] may not have one of them yet. Its reading then
          * keeps the name the app gave it, and if the reader has since moved on
          * to another day, that day goes by its number: the reminder neither
          * loses a plan nor names what has been read.
-         *
-         * A reminder for several plans from the version before this doesn't say
-         * which. By the time there are any titles the app has looked for every
-         * plan's work, so one without them isn't installed and wasn't named.
-         * With none yet, it is taken to name every plan due.
          */
         fun left(
-            date: LocalDate, zone: ZoneId, plans: List<ReadingPlan>, named: List<Part>?,
+            date: LocalDate, today: LocalDate, zone: ZoneId, plans: List<ReadingPlan>, named: List<Part>?, body: String,
+            titles: Map<Int, List<String?>>, schedule: () -> ReadingSchedule?,
+        ): ReadingReminder? =
+            left(plans, named ?: guessed(body, date, today, zone, plans, titles, schedule), titles, schedule) { plan, _ ->
+                plan.reminderDay(date, zone)
+            }
+
+        /**
+         * What is left of the reminder showing for [shown], or null when it
+         * should go. Each plan it [named] stays in it until the day it named is
+         * read. By the date, a day caught up on takes its own reminder away
+         * while today's waits; at the reader's own pace an earlier one still
+         * names the reading that is next.
+         */
+        fun stillShown(
+            shown: LocalDate, today: LocalDate, zone: ZoneId, plans: List<ReadingPlan>, named: List<Part>?, body: String,
             titles: Map<Int, List<String?>>, schedule: () -> ReadingSchedule?,
         ): ReadingReminder? {
-            if (named == null && titles.isNotEmpty()) return on(date, zone, plans, titles, schedule)
-            return of(plans.filter { plan -> named == null || named.any { it.planId == plan.id } }.mapNotNull { plan ->
-                val day = plan.reminderDay(date, zone) ?: return@mapNotNull null
-                plan to (part(plan, day, titles, schedule)
-                    ?: named?.firstOrNull { it.planId == plan.id && it.day == day }
-                    ?: Part(plan.id, day, if (plan.schedule == null) plan.portion(day).first else null, null))
-            })
+            val parts = named ?: guessed(body, shown, today, zone, plans, titles, schedule)
+            if (plans.none { plan -> parts.any { it.planId == plan.id } && plan.reminderDay(today, zone) != null }) return null
+            return left(plans, parts, titles, schedule) { plan, part ->
+                plan.reminderDay(if (plan.byDate) shown else today, zone)?.takeIf { part.day == ANY_DAY || it == part.day }
+            }
+        }
+
+        private fun left(
+            plans: List<ReadingPlan>, named: List<Part>, titles: Map<Int, List<String?>>, schedule: () -> ReadingSchedule?,
+            due: (ReadingPlan, Part) -> Int?,
+        ): ReadingReminder? = of(plans.mapNotNull { plan ->
+            val given = named.firstOrNull { it.planId == plan.id } ?: return@mapNotNull null
+            val day = due(plan, given) ?: return@mapNotNull null
+            plan to (part(plan, day, titles, schedule)
+                ?: given.takeIf { it.day == day }
+                ?: Part(plan.id, day, if (plan.schedule == null) plan.portion(day).first else null, null))
+        })
+
+        /**
+         * The plans the version before's reminder for [date] named, by its
+         * words. Any reading in them that [titles] can't account for may be any
+         * plan's, and then every plan counts, rather than one still due be lost.
+         */
+        private fun guessed(
+            body: String, date: LocalDate, today: LocalDate, zone: ZoneId, plans: List<ReadingPlan>,
+            titles: Map<Int, List<String?>>, schedule: () -> ReadingSchedule?,
+        ): List<Part> {
+            val words = body.removePrefix("Today: ")
+            val found = plans.mapNotNull { plan ->
+                // At the reader's own pace, the day it was for may be the one just read.
+                val days = if (plan.byDate) listOf(plan.dayOn(date, zone))
+                    else listOf(plan.lastDay.takeIf { plan.readOn(today, zone) }, plan.nextUnread)
+                days.filterNotNull().firstNotNullOfOrNull { day ->
+                    part(plan, day, titles, schedule)?.takeIf { names(words, it.name.orEmpty()) }
+                }
+            }
+            if (found.isNotEmpty() && list(found.map { it.name.orEmpty() }) == words) return found
+            return plans.map { Part(it.id, ANY_DAY, null, null) }
         }
 
         private fun of(due: List<Pair<ReadingPlan, Part>>): ReadingReminder? {
@@ -138,23 +187,14 @@ data class ReadingReminder(val title: String, val body: String, val opening: Ope
             return readings.firstOrNull()?.let { it.first to list(readings.map { r -> r.second }) }
         }
 
+        /** Whether [name] is one of those [list] joined into [words]: "Genesis 1" isn't in "Genesis 12". */
+        private fun names(words: String, name: String): Boolean =
+            Regex("(^|, | and )${Regex.escape(name)}($|, | and )").containsMatchIn(words)
+
         /** "Genesis 4–6 and Psalms 12"; "A, B and C". */
         private fun list(names: List<String>): String =
             if (names.size < 2) names.firstOrNull().orEmpty()
             else "${names.dropLast(1).joinToString(", ")} and ${names.last()}"
-
-        /**
-         * Whether the reminder shown for [shown] stays: until the day it named
-         * is read. By the date, a day caught up on takes its own reminder away
-         * while today's waits; at the reader's own pace an earlier one still
-         * names the reading that is next. Only the plans it [named] count,
-         * where that is known: another still to be read is no reason to keep it.
-         */
-        fun staysShown(shown: LocalDate, today: LocalDate, zone: ZoneId, plans: List<ReadingPlan>, named: Set<String>? = null): Boolean {
-            val its = plans.filter { named == null || it.id in named }
-            return its.any { it.reminderDay(today, zone) != null } &&
-                its.any { it.reminderDay(if (it.byDate) shown else today, zone) != null }
-        }
     }
 }
 
@@ -177,6 +217,11 @@ object PlanReminders {
     /** The extra its alarm carries the notification in. */
     const val DETAILS = "notificationDetails"
 
+    /** The action and extras of the intent that opens the app from one. */
+    const val TAPPED = "SELECT_NOTIFICATION"
+    const val TAPPED_ID = "notificationId"
+    const val TAPPED_PAYLOAD = "payload"
+
     fun follow(context: Context, store: WidgetStore, now: ZonedDateTime) {
         val plans = store.plans()
         val mirror = store.mirror()
@@ -194,7 +239,8 @@ object PlanReminders {
             }
             val alarm = Intent(context, ScheduledNotificationReceiver::class.java)
             val named = ReadingReminder.named(details.opt("payload") as? String)
-            val reminder = ReadingReminder.left(date, zone, plans, named, mirror.sectionTitles) { store.schedule() }
+            val reminder = ReadingReminder.left(date, now.toLocalDate(), zone, plans, named, details.optString("body"),
+                mirror.sectionTitles) { store.schedule() }
             if (reminder == null) {
                 val set = PendingIntent.getBroadcast(context, id, alarm, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
                 if (set != null) (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(set)
@@ -211,16 +257,29 @@ object PlanReminders {
         if (pending.length() > 0) stored.edit().putString(SCHEDULED, kept.toString()).commit()
 
         // Council shows no other notifications, so one with a day for its id
-        // is a reminder. One that doesn't say which plans it names is from the
-        // version before, and named none whose work isn't installed.
-        val installed = plans.filter { it.sourceId in mirror.sectionTitles }.map { it.id }.toSet()
-            .takeIf { mirror.sectionTitles.isNotEmpty() }
+        // is a reminder.
         val shade = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         for (shown in shade.activeNotifications) {
             val date = date(shown.id) ?: continue
-            val named = ReadingReminder.plansIn(shown.notification.group) ?: installed
-            if (!ReadingReminder.staysShown(date, now.toLocalDate(), zone, plans, named)) shade.cancel(shown.tag, shown.id)
+            val body = shown.notification.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+            val reminder = ReadingReminder.stillShown(date, now.toLocalDate(), zone, plans,
+                ReadingReminder.partsIn(shown.notification.group), body, mirror.sectionTitles) { store.schedule() }
+            if (reminder == null) shade.cancel(shown.tag, shown.id)
+            else if (reminder.body != body) shade.notify(shown.tag, shown.id, reworded(context, shown, reminder))
         }
+    }
+
+    /** The same notification with a plan fewer, which makes no sound of its own. */
+    private fun reworded(context: Context, shown: StatusBarNotification, reminder: ReadingReminder): Notification {
+        val builder = Notification.Builder.recoverBuilder(context, shown.notification)
+            .setContentTitle(reminder.title).setContentText(reminder.body).setGroup(reminder.group).setOnlyAlertOnce(true)
+        // A tap opens what it says now, by the intent the plugin gave it.
+        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { open ->
+            open.setAction(TAPPED).putExtra(TAPPED_ID, shown.id).putExtra(TAPPED_PAYLOAD, reminder.payload)
+            builder.setContentIntent(PendingIntent.getActivity(context, shown.id, open,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        }
+        return builder.build()
     }
 
     /** The day a reminder is for, which is its id: 20261213. */
