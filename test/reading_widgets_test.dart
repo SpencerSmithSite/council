@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:council/src/screens/home_screen.dart';
+import 'package:council/src/widgets/reading_plan_days.dart';
+import 'package:council/src/screens/source_reader_screen.dart';
 import 'package:council/src/services/daily_catechism.dart';
 import 'package:council/src/services/daily_devotional.dart';
 import 'package:council/src/services/database_service.dart';
@@ -432,6 +434,66 @@ void main() {
       expect(find.text('Day 1 of 5 read'), findsNothing);
       expect(find.textContaining('couldn’t be saved'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('of the reader’s own on a plan since stopped marks nothing',
+        (tester) async {
+      await ReadingPlanStore().add(plan());
+      await home(tester);
+      unawaited(key.currentState!.openWork(1, unitId: 1001));
+      await settle(tester);
+      const channel = MethodChannel('site.spencersmith.council/widgets');
+      ReadingWidgets.supportedInTest = true;
+      // The plan goes as the mark is on its way, which is made again to what is
+      // stored by then.
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel,
+          (call) async {
+        final platform = SharedPreferencesStorePlatform.instance;
+        const stored = 'flutter.${ReadingPlanStore.key}';
+        if (call.arguments['expected'] != '[]') {
+          await platform.setValue('String', stored, '[]');
+          return {'replaced': false, 'stored': '[]'};
+        }
+        await platform.setValue(
+            'String', stored, call.arguments['value'] as String);
+        return {'replaced': true, 'stored': call.arguments['value']};
+      });
+      addTearDown(() {
+        ReadingWidgets.supportedInTest = false;
+        tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+      });
+      await tester.tap(find.text('Mark as read'));
+      await settle(tester);
+      expect(await tester.runAsync(ReadingPlanStore().load), isEmpty);
+      expect(find.text('Day 1 of 5 read'), findsNothing);
+      expect(find.text('Mark as read'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('on a reminder with only its day opens that day’s reading',
+        (tester) async {
+      await ReadingPlanStore().add(plan());
+      await home(tester);
+      unawaited(key.currentState!.openPlanDay('p', 1));
+      await settle(tester);
+      expect(find.text('3 of 10'), findsOneWidget);
+      Navigator.of(key.currentContext!).pop();
+      await settle(tester);
+      // Its work isn't here: the plan's days are.
+      await ReadingPlanStore().add(ReadingPlan(
+          id: 'gone',
+          name: 'Gone',
+          sourceId: 9,
+          title: 'Gone',
+          first: 0,
+          count: 5,
+          days: 5,
+          started: DateTime(2026)));
+      unawaited(key.currentState!.openPlanDay('gone', 1));
+      await settle(tester);
+      expect(find.byType(ReadingPlanDaysScreen), findsOneWidget);
+      expect(find.byType(SourceReaderScreen), findsNothing);
     });
 
     testWidgets('on a work since removed stays on Home', (tester) async {

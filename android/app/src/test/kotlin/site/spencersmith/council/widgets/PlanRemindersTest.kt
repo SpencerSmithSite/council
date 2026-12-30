@@ -57,20 +57,28 @@ class PlanRemindersTest {
     /** As the app writes it (`ReadingReminder.payload`): the plans, and a single one's portion. */
     private fun named(vararg plans: Pair<String, String>): String = ReadingReminder("", "",
         plans.singleOrNull()?.let { ReadingReminder.Opening(it.first, 970, "The Holy Bible", 4) },
-        plans.map { (id, name) -> ReadingReminder.Part(id, if (id == "p") 2 else 0, 4, name) }).payload
+        ReadingReminder.Names(plans.map { (id, name) -> ReadingReminder.Part(id, if (id == "p") 2 else 0, 4, name) })).payload
 
     /** The three days' reminders, set again by the app. */
     private fun remindAgain(body: String, payload: String?) {
         stored.edit().putString(PlanReminders.SCHEDULED, JSONArray((17..19).map { remind(it, body, payload) }).toString()).commit()
     }
 
-    /** A reminder already showing, of [plans] where it says: each one's day and what that is called. */
-    private fun show(id: Int, body: String, vararg plans: Triple<String, Int, String>) = shade.notify(id, Notification.Builder(context)
-        .setSmallIcon(android.R.drawable.ic_menu_agenda).setContentTitle("Today’s reading").setContentText(body)
-        .apply {
-            if (plans.isNotEmpty()) setGroup(ReadingReminder("", "", null, plans.map { (id, day, name) ->
-                ReadingReminder.Part(id, day, 0, name) }).group)
-        }.build())
+    private fun record(): ReminderRecord = ReminderRecord.decode(app.getString("flutter.reading_reminders_named", null))
+
+    private fun record(change: (ReminderRecord) -> ReminderRecord) {
+        app.edit().putString("flutter.reading_reminders_named", change(record()).encode()).commit()
+    }
+
+    /** A reminder already showing, of [plans] where the app wrote that down: each one's day and what that is called. */
+    private fun show(id: Int, body: String, vararg plans: Triple<String, Int, String>) {
+        shade.notify(id, Notification.Builder(context).setSmallIcon(android.R.drawable.ic_menu_agenda)
+            .setContentTitle("Today’s reading").setContentText(body).build())
+        if (plans.isNotEmpty()) record { it.copy(shown = it.shown + (id to names(*plans))) }
+    }
+
+    private fun names(vararg plans: Triple<String, Int, String>) =
+        ReadingReminder.Names(plans.map { (id, day, name) -> ReadingReminder.Part(id, day, 0, name) })
 
     /** What each reminder showing says, by its day. */
     private fun showing(): Map<Int, String> =
@@ -150,9 +158,8 @@ class PlanRemindersTest {
         // Several plans' reminder opens Home, so it carries no portion of its own.
         assertEquals("""{"plans":[{"planId":"p","day":3,"section":6,"name":"Genesis 7–8"},{"planId":"q","day":0,"section":20,"name":"Genesis 21–22"}]}""",
             set.getValue(18).getString("payload"))
-        assertEquals("""[{"planId":"p","day":3,"section":6,"name":"Genesis 7–8"},{"planId":"q","day":0,"section":20,"name":"Genesis 21–22"}]""",
-            set.getValue(18).getString("groupKey"))
-        assertEquals("""[{"planId":"q","day":0,"section":20,"name":"Genesis 21–22"}]""", set.getValue(17).getString("groupKey"))
+        assertEquals(listOf("p", "q"), record().set.getValue(20261218).parts.map { it.planId })
+        assertEquals(listOf("q"), record().set.getValue(20261217).parts.map { it.planId })
         assertEquals("q", JSONObject(set.getValue(17).getString("payload")).getString("planId"))
         // So does the one already showing.
         assertEquals(mapOf(17 to "Today: Genesis 21–22"), showing())
@@ -172,7 +179,9 @@ class PlanRemindersTest {
         mark("p", 2)
         val shown = shade.activeNotifications.single().notification
         assertEquals("Plan q", shown.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
-        assertEquals(listOf("q"), ReadingReminder.partsIn(shown.group)?.map { it.planId })
+        assertEquals(listOf("q"), record().shown.getValue(20261217).parts.map { it.planId })
+        // Android bundles these with one another as it did, by no key of ours.
+        assertNull(shown.group)
         assertEquals(Notification.FLAG_ONLY_ALERT_ONCE, shown.flags and Notification.FLAG_ONLY_ALERT_ONCE)
         val tapped = shadowOf(shown.contentIntent).savedIntent
         assertEquals("SELECT_NOTIFICATION", tapped.action)
@@ -292,7 +301,36 @@ class PlanRemindersTest {
         assertEquals(mapOf(16 to "Today: $chapter"), showing())
     }
 
-    /** Set before notifications said which plans they name. */
+    /** The app writes down what it sets, and nobody is told when one comes. */
+    @Test
+    fun `a reminder that has come since the app was open is known by what the app set`() {
+        plans(plan("p", listOf(0, 1)), plan("q", emptyList(), source = 5))
+        val chapter = "Chapter I. Of the Holy Scripture"
+        show(20261216, "Genesis 5–6 and $chapter")
+        record { ReminderRecord(set = mapOf(20261216 to names(Triple("p", 2, "Genesis 5–6"), Triple("q", 0, chapter)))) }
+        mark("p", 2)
+        assertEquals(mapOf(16 to "Today: $chapter"), showing())
+        assertEquals(setOf(20261216), record().shown.keys)
+        // The reminders ahead are the ones still set.
+        assertEquals(setOf(20261218, 20261219), record().set.keys)
+        mark("q", 0)
+        assertEquals(emptyMap<Int, String>(), showing())
+        assertEquals(emptySet<Int>(), record().shown.keys)
+    }
+
+    /** This evening's, set after the morning's came, isn't what the morning's named. */
+    @Test
+    fun `one showing and one waiting for the same day each keep their own plans`() {
+        plans(plan("p", listOf(0, 1)), plan("q", emptyList(), first = 20))
+        remindAgain("Genesis 5–6 and Genesis 21–22", named("p" to "Genesis 5–6", "q" to "Genesis 21–22"))
+        show(20261217, "Today: Genesis 5–6", Triple("p", 2, "Genesis 5–6"))
+        record { it.copy(set = mapOf(20261217 to names(Triple("p", 2, "Genesis 5–6"), Triple("q", 0, "Genesis 21–22")))) }
+        mark("p", 2)
+        assertEquals(emptyMap<Int, String>(), showing())
+        assertEquals("Today: Genesis 21–22", set().getValue(17).getString("body"))
+    }
+
+    /** Set before the app wrote down which plans each names. */
     @Test
     fun `a shown reminder from an older version goes with the last plan it can have named`() {
         plans(plan("p", listOf(0, 1)), plan("q", emptyList(), source = 5))
@@ -320,6 +358,49 @@ class PlanRemindersTest {
         assertEquals("Today: day 1 of 5", set().getValue(17).getString("body"))
         assertEquals("Genesis 7–8 and day 1 of Plan q", set().getValue(18).getString("body"))
         assertEquals(mapOf(17 to "Today: day 1 of 5"), showing())
+    }
+
+    /**
+     * A guess at what it named isn't taken for what it did: it is told for
+     * certain once the app has said what is in the works.
+     */
+    @Test
+    fun `an older version's reminder loses a plan it never named once the works are known`() {
+        fun works(vararg titles: Pair<String, List<String>>) = app.edit()
+            .putString("flutter.widget_mirror", JSONObject(mapOf("sectionTitles" to mapOf(*titles))).toString()).commit()
+        val genesis = "970" to (1..50).map { "Genesis $it" }
+        val psalms = "971" to (1..50).map { "Psalms $it" }
+        for (first in listOf(emptyArray(), arrayOf(genesis))) {
+            shade.cancelAll()
+            app.edit().remove("flutter.reading_reminders_named").commit()
+            plans(plan("p", listOf(0, 1)), plan("q", emptyList(), source = 971), plan("r", emptyList(), source = 5))
+            works(*first)
+            remindAgain("Genesis 5–6 and Psalms 1–2", null)
+            show(20261216, "Genesis 5–6 and Psalms 1–2")
+            mark("p", 2)
+            // Either of the two it doesn't know may have been in it.
+            assertEquals("day 1 of Plan q and day 1 of Plan r", set().getValue(17).getString("body"))
+            assertEquals("day 1 of Plan q and day 1 of Plan r", showing()[16])
+            works(genesis, psalms)
+            ReadingWidgets.marked(context, WidgetStore(context), now)
+            assertEquals("Today: Psalms 1–2", set().getValue(17).getString("body"))
+            assertEquals("Genesis 7–8 and Psalms 1–2", set().getValue(18).getString("body"))
+            assertEquals(mapOf(16 to "Today: Psalms 1–2"), showing())
+            assertNull(record().shown.getValue(20261216).words)
+            assertNull(record().set.getValue(20261218).words)
+        }
+    }
+
+    /** The app finds the day's first reading itself, so a tap isn't lost on Home. */
+    @Test
+    fun `a day of a calendar the widget can only number still says which day to open`() {
+        app.edit().remove("flutter.widget_mirror").commit()
+        plans(plan("p", listOf(0, 1)).put("schedule", "mcheyne").put("days", 365).put("count", 0))
+        remindAgain("Today: Genesis 3, Matthew 3, Ezra 3 and Acts 3", named("p" to "Genesis 3, Matthew 3, Ezra 3 and Acts 3"))
+        mark("p", 2)
+        assertEquals("Today: day 4 of 365", set().getValue(18).getString("body"))
+        assertEquals("""{"plans":[{"planId":"p","day":3}],"planId":"p","sourceId":970,"title":"The Holy Bible"}""",
+            set().getValue(18).getString("payload"))
     }
 
     /** "Genesis 1" is in "Genesis 12", and isn't what it names. */
@@ -375,7 +456,7 @@ class PlanRemindersTest {
         assertEquals(constant("NOTIFICATION_DETAILS"), PlanReminders.DETAILS)
         val details = Class.forName("com.dexterous.flutterlocalnotifications.models.NotificationDetails")
         for ((name, type) in mapOf("id" to Integer::class.java, "title" to String::class.java, "body" to String::class.java,
-            "payload" to String::class.java, "groupKey" to String::class.java)) {
+            "payload" to String::class.java)) {
             assertEquals(name, type, details.getField(name).type)
         }
     }

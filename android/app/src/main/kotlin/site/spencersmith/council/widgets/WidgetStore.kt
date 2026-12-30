@@ -16,8 +16,8 @@ import java.time.ZonedDateTime
  * The widgets run in the app's process, so both sides see one copy of the
  * preferences; the Dart side keeps a cache of its own, and reads it again
  * when told of a change ([ReadingWidgets.listen]). What both sides change, the
- * plans and the log, is written only here, under one lock: a widget by
- * [markRead], the app by [replace].
+ * plans, the log and what the reminders name, is written only here, under one
+ * lock: a widget by [markRead] and [changeReminders], the app by [replace].
  */
 class WidgetStore(context: Context) {
     private val context = context.applicationContext
@@ -85,19 +85,24 @@ class WidgetStore(context: Context) {
     }
 
     /**
-     * The app's change to the plans or the log: writes [value] only if what is
+     * The app's change to the plans, the log or what the reminders name: writes [value] only if what is
      * stored is still [expected], which the app worked it out from. Refused, the
      * app is told what is stored and works it out afresh from that, so neither
      * side writes over a day the other has just marked.
      */
     fun replace(key: String, expected: String?, value: String): Replaced = synchronized(LOCK) {
-        require(key == PLANS || key == LOG) { "$key is not shared with the widgets" }
+        require(key == PLANS || key == LOG || key == REMINDERS) { "$key is not shared with the widgets" }
         val stored = string(key)
         if (stored != expected) return Replaced(false, stored)
         // In memory at once, for this side to read; on disk before the app is
         // put away. This is the main thread, so it doesn't wait for that.
         app.edit().putString("$PREFIX$key", value).apply()
         Replaced(true, value)
+    }
+
+    /** A widget's change to what the reminders name ([ReminderRecord]), given what is stored. */
+    fun changeReminders(change: (String?) -> String): Boolean = synchronized(LOCK) {
+        app.edit().putString("$PREFIX$REMINDERS", change(string(REMINDERS))).commit()
     }
 
     /** Whether [replace] wrote, and what is stored either way. */
@@ -121,6 +126,7 @@ class WidgetStore(context: Context) {
         private const val PREFIX = "flutter."
         private const val PLANS = "reading_plans"
         private const val LOG = "reading_log"
+        private const val REMINDERS = "reading_reminders_named"
         private const val MIRROR = "widget_mirror"
         private const val ANSWER_SHOWN = "catechism_answer_shown"
         private const val CHOSEN = "plan_"

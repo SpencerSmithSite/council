@@ -98,8 +98,9 @@ class ReadingWidgets {
     }
   }
 
-  /// Changes the preference [key], one of the two the widgets write as well:
-  /// the plans and the log of days read. [change] is given what is stored and
+  /// Changes the preference [key], one of those the widgets write as well:
+  /// the plans, the log of days read and what the reminders name
+  /// ([ReminderRecord]). [change] is given what is stored and
   /// returns what to store instead, or null to leave it; it may be asked more
   /// than once, and only its last answer counts. Returns whether anything was
   /// written.

@@ -438,9 +438,11 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
 
   Future<void> _markRead(ReadingPlan plan, int day) async {
     final store = ReadingPlanStore();
+    ReadingPlan? read;
     final kept = await keepPlanChange(
-        mounted ? ScaffoldMessenger.maybeOf(context) : null,
-        () => store.markRead(plan.id, DateTime.now(), day: day));
+        mounted ? ScaffoldMessenger.maybeOf(context) : null, () async {
+      read = await store.markRead(plan.id, DateTime.now(), day: day);
+    });
     final plans = await store.load();
     if (!mounted) return;
     setState(() {
@@ -448,12 +450,14 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
         for (final p in plans)
           if (p.sourceId == widget.sourceId) p
       ];
-      if (!kept) return;
+      // Nothing was marked if the plan was stopped elsewhere meanwhile.
+      final its = read;
+      if (!kept || its == null) return;
       _marked = (
         index: _index,
         plan: plan,
         day: day,
-        text: plan.done + 1 >= plan.days
+        text: its.isFinished
             ? 'Plan read through. Well done.'
             : 'Day ${day + 1} of ${plan.days} read',
       );
@@ -593,8 +597,8 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                               biblePage: opening != null,
                               layout: opening == null
                                   ? null
-                                  : _layout?.chapter(
-                                      _current?['title'] as String?),
+                                  : _layout
+                                      ?.chapter(_current?['title'] as String?),
                               unitTitle: _current?['title'] as String? ??
                                   sections[_index]['title'] as String?,
                               sourceTitle:

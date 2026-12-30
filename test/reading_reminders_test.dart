@@ -265,8 +265,7 @@ void main() {
     List<int> kept(ReadingPlan plan) => [
           for (final id in [20261211, 20261212, 20261213])
             if (ReadingReminderSchedule.stillShown(id,
-                    named: null,
-                    body: '',
+                    named: const ReminderNames.saying(''),
                     plans: [plan],
                     titles: const {},
                     now: at(8)) !=
@@ -335,7 +334,7 @@ void main() {
             title: '',
             body: '',
             opening: opening,
-            parts: parts);
+            names: ReminderNames(parts));
     const ReminderPart p =
         (planId: 'p', day: 1, section: 3, name: 'Genesis 4–6');
     const ReminderPart q = (planId: 'q', day: 0, section: 0, name: 'Psalms 1');
@@ -345,13 +344,17 @@ void main() {
         several.payload,
         '{"plans":[{"planId":"p","day":1,"section":3,"name":"Genesis 4–6"},'
         '{"planId":"q","day":0,"section":0,"name":"Psalms 1"}]}');
-    // Read back from its group once it is showing.
-    expect(several.group,
-        '[{"planId":"p","day":1,"section":3,"name":"Genesis 4–6"},{"planId":"q","day":0,"section":0,"name":"Psalms 1"}]');
-    expect(ReadingReminder.partsIn(several.group), [p, q]);
-    // As a widget leaves a day it can only number.
-    expect(ReadingReminder.partsIn('[{"planId":"p","day":3}]'),
-        [(planId: 'p', day: 3, section: null, name: null)]);
+    // Written down too, to be known by once it is showing. A widget leaves a
+    // day it can only number, and an older version's words with a guess.
+    const numbered = ReminderNames(
+        [(planId: 'p', day: 3, section: null, name: null)],
+        words: 'Genesis 4–6');
+    final record = ReminderRecord.decode(ReminderRecord(
+        set: {20261214: several.names}, shown: {20261213: numbered}).encode());
+    expect(record.set[20261214]!.parts, [p, q]);
+    expect(record.set[20261214]!.words, isNull);
+    expect(record.shown[20261213]!.parts, numbered.parts);
+    expect(record.shown[20261213]!.words, 'Genesis 4–6');
     // A tap on it opens Home, and on one plan's opens its portion.
     expect(ReminderOpening.fromPayload(several.payload), isNull);
     const opening = ReminderOpening(
@@ -359,9 +362,16 @@ void main() {
     final one = of(opening, [p]).payload;
     expect(ReminderOpening.fromPayload(one)?.section, 3);
     expect(jsonDecode(one)['plans'], hasLength(1));
-    // Set by a version that didn't say.
-    expect(ReadingReminder.partsIn(null), isNull);
-    expect(ReadingReminder.partsIn('plans'), isNull);
+    // Nothing kept, or nothing that can be read.
+    for (final stored in [
+      null,
+      '',
+      'junk',
+      '[]',
+      '{"set":[],"shown":{"x":1}}'
+    ]) {
+      expect(ReminderRecord.decode(stored).encode(), isNull);
+    }
   });
 
   group('a shown reminder for two plans', () {
@@ -388,8 +398,9 @@ void main() {
     ReadingReminder? left(List<ReminderPart>? named,
             {List<ReadingPlan>? plans, String body = both}) =>
         ReadingReminderSchedule.stillShown(20261213,
-            named: named,
-            body: body,
+            named: named == null
+                ? ReminderNames.saying(body)
+                : ReminderNames(named),
             plans: plans ?? [read, psalms],
             titles: titles,
             now: now);
@@ -441,31 +452,35 @@ void main() {
     late Map<int, String> waiting;
     late Map<int, Map<String, Object?>> showing;
     late bool blind;
+    late String? record;
 
     Future<void> setAgain(List<ReadingPlan> plans, {int minutes = 7 * 60}) {
       SharedPreferences.setMockInitialValues({
         'reading_plans': jsonEncode([for (final p in plans) p.toJson()]),
         ReadingReminderSettings.enabledKey: true,
         ReadingReminderSettings.minutesKey: minutes,
+        if (record case final record?) ReminderRecord.key: record,
       });
       return reminders.reschedule(now: now);
     }
 
-    void show(int id, String body, List<ReminderPart>? parts) => showing[id] = {
-          'id': id,
-          'title': 'Today’s reading',
-          'body': body,
-          'groupKey': parts == null
-              ? null
-              : ReadingReminder(when: now, title: '', body: '', parts: parts)
-                  .group,
-        };
+    /// [parts] as the app wrote them down when it set this one.
+    void show(int id, String body, List<ReminderPart>? parts) {
+      showing[id] = {'id': id, 'title': 'Today’s reading', 'body': body};
+      if (parts != null) {
+        record = ReminderRecord(set: {id: ReminderNames(parts)}).encode();
+      }
+    }
+
+    Future<ReminderRecord> recorded() async => ReminderRecord.decode(
+        (await SharedPreferences.getInstance()).getString(ReminderRecord.key));
 
     setUp(() async {
       TestWidgetsFlutterBinding.ensureInitialized();
       waiting = {};
       showing = {};
       blind = false;
+      record = null;
       AndroidFlutterLocalNotificationsPlugin.registerWith();
       ReadingReminders.supportedInTest = true;
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -485,6 +500,10 @@ void main() {
             showing.remove(args['id']);
           case 'zonedSchedule':
             waiting[args['id'] as int] = args['body'] as String;
+          case 'pendingNotificationRequests':
+            return [
+              for (final id in waiting.keys) {'id': id}
+            ];
           case 'getActiveNotifications':
             if (blind) throw PlatformException(code: 'no');
             return [...showing.values];
@@ -536,7 +555,11 @@ void main() {
       expect(still['title'], 'Psalms');
       expect(still['body'], 'Today: Psalms 1–2');
       expect(still['onlyAlertOnce'], isTrue);
-      expect(ReadingReminder.partsIn(still['groupKey'] as String?), [q]);
+      // Android bundles it with others as it did, by no key of ours.
+      expect(still['groupKey'], isNull);
+      final named = await recorded();
+      expect(named.shown[21261213]!.parts, [q]);
+      expect(named.set.keys, waiting.keys);
       expect(ReminderOpening.fromPayload(still['payload'] as String?)?.planId,
           'q');
     });
@@ -566,6 +589,31 @@ void main() {
       expect(showing[21261213]!['body'], both);
     });
 
+    test('this morning’s and this evening’s each keep their own plans',
+        () async {
+      show(21261213, 'Today: Genesis 4–6', [p]);
+      record = const ReminderRecord(set: {
+        21261213: ReminderNames([p, q])
+      }, shown: {
+        21261213: ReminderNames([p])
+      }).encode();
+      waiting[21261213] = both;
+      await setAgain([read, other], minutes: 20 * 60);
+      expect(showing, isEmpty);
+      expect((await recorded()).set[21261213]!.parts, [q]);
+      expect((await recorded()).shown, isEmpty);
+    });
+
+    test('with the reminder off nothing is kept', () async {
+      show(21261213, both, [p, q]);
+      waiting[21261214] = both;
+      SharedPreferences.setMockInitialValues({ReminderRecord.key: record!});
+      await reminders.reschedule(now: now);
+      expect(waiting, isEmpty);
+      expect(showing, isEmpty);
+      expect((await recorded()).encode(), isNull);
+    });
+
     test('failing to look at the shade still sets the days ahead', () async {
       blind = true;
       await setAgain([read, other]);
@@ -581,6 +629,12 @@ void main() {
     expect(back?.sourceId, 970);
     expect(back?.title, 'The Holy Bible');
     expect(back?.section, 3);
+    // A widget can say which day it is without knowing where that starts.
+    final day = ReminderOpening.fromPayload(
+        '{"plans":[{"planId":"1","day":3}],"planId":"1","sourceId":970,'
+        '"title":"The Holy Bible"}');
+    expect(day?.section, isNull);
+    expect(day?.day, 3);
     expect(ReminderOpening.fromPayload(null), isNull);
     expect(ReminderOpening.fromPayload('junk'), isNull);
   });

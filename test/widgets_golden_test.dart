@@ -197,8 +197,7 @@ void main() {
           expect(
               ReadingReminderSchedule.stillShown(
                     int.parse(shown.replaceAll('-', '')),
-                    named: null,
-                    body: '',
+                    named: const ReminderNames.saying(''),
                     plans: plans,
                     titles: titles,
                     now: on,

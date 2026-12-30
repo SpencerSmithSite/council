@@ -161,6 +161,24 @@ class HomeScreenState extends State<HomeScreen> {
     if (plan != null && mounted) await _showDays(plan);
   }
 
+  /// Opens day [day] of plan [id] at its first reading, for a reminder that
+  /// couldn't say where that is; every day of the plan if it can't be found,
+  /// the work not being installed.
+  Future<void> openPlanDay(String id, int day) async {
+    await refresh();
+    final plan = _plans.where((p) => p.id == id).firstOrNull;
+    if (plan == null || !mounted) return;
+    final titles = _planTitles[plan.sourceId] ?? const [];
+    final reading = plan
+        .readings(day, titles, plan.schedule == null ? null : _mcheyne)
+        .firstOrNull;
+    if (reading == null || reading.start >= titles.length) {
+      await _showDays(plan);
+    } else {
+      await _open(plan.sourceId, plan.title, index: reading.start);
+    }
+  }
+
   /// Opens a work by its id, for a widget's tap, if the library holds it.
   Future<void> openWork(int sourceId, {int? unitId}) async {
     final title =

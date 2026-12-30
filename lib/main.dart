@@ -477,6 +477,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _select(_Area.home);
     final opening = tap.opening;
     if (opening == null) return;
+    if (opening
+        case ReminderOpening(section: null, :final planId, :final day?)) {
+      await _homeKey.currentState?.openPlanDay(planId, day);
+      return;
+    }
     await Navigator.push(
       context,
       MaterialPageRoute(

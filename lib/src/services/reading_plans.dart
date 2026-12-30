@@ -325,24 +325,29 @@ class ReadingPlanStore {
       ]);
 
   /// Marks day [day] read at [now], or the first unread day when null. A day
-  /// newly marked logs today as a day read ([ReadingLogStore]).
-  Future<void> markRead(String id, DateTime now, {int? day}) async {
+  /// newly marked logs today as a day read ([ReadingLogStore]). Returns the
+  /// plan as it was stored with the day read, or null if there was none to
+  /// mark: it may have been stopped a moment before.
+  Future<ReadingPlan?> markRead(String id, DateTime now, {int? day}) async {
     var newly = false;
+    ReadingPlan? kept;
     ReadingPlan marked(ReadingPlan p) {
       final d = day ?? p.nextUnread;
       if (d == null || d < 0 || d >= p.days) return p;
       newly = !p.isRead(d);
-      return p
-          .copyWith(readDays: {...p.readDays, d}, lastDone: now, lastDay: d);
+      return kept =
+          p.copyWith(readDays: {...p.readDays, d}, lastDone: now, lastDay: d);
     }
 
     await _edit((plans) {
       // This is asked again if the plans have moved on, and by then the plan
       // may have gone or its day been read.
       newly = false;
+      kept = null;
       return [for (final p in plans) p.id == id ? marked(p) : p];
     });
     if (newly) await ReadingLogStore().record(now);
+    return kept;
   }
 
   /// Ticks or unticks day [day], from the list of every day.
