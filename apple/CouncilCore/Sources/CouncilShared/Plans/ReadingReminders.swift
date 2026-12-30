@@ -35,17 +35,22 @@ public struct ReadingReminder: Sendable, Hashable {
         public let sourceID: Int
         /// The work's title, for the reader.
         public let title: String
-        /// The portion's first section, as an index in the work's running order.
-        public let section: Int
-        /// That section's content unit, for the reader to open at.
-        public let unitID: Int
+        /// The portion's first section, as an index in the work's running
+        /// order, and that section's content unit, for the reader to open at.
+        /// Nil in a reminder a widget reworded without knowing the work: the
+        /// app then finds `day`'s reading in the library.
+        public let section: Int?
+        public let unitID: Int?
+        /// The plan's day; nil in a reminder an older version set.
+        public let day: Int?
 
-        public init(planID: String, sourceID: Int, title: String, section: Int, unitID: Int) {
+        public init(planID: String, sourceID: Int, title: String, section: Int?, unitID: Int?, day: Int? = nil) {
             self.planID = planID
             self.sourceID = sourceID
             self.title = title
             self.section = section
             self.unitID = unitID
+            self.day = day
         }
     }
 
@@ -63,6 +68,15 @@ public struct ReadingReminder: Sendable, Hashable {
         var name: String?
     }
 
+    /// The plans it names. One the version before this set didn't say, and has
+    /// only its `words` until they can be told from those; till then `parts`
+    /// are every plan it may have named, and that guess is never taken for
+    /// what it did name.
+    struct Names: Sendable, Hashable {
+        var parts: [Part] = []
+        var words: String?
+    }
+
     /// The calendar day and time it comes, in the reader's calendar.
     public let fireDate: DateComponents
     public let title: String
@@ -72,7 +86,8 @@ public struct ReadingReminder: Sendable, Hashable {
     public let opening: Opening?
     /// The plans it names. One due that day whose work isn't installed isn't
     /// among them.
-    let parts: [Part]
+    let names: Names
+    var parts: [Part] { names.parts }
 
     /// Unique per day, so the day's reminder can be replaced or withdrawn.
     public var identifier: String {
@@ -86,7 +101,7 @@ public struct ReadingReminder: Sendable, Hashable {
 public struct ShownReminder: Sendable, Hashable {
     let identifier: String
     let body: String
-    let named: [ReadingReminder.Part]?
+    let named: ReadingReminder.Names?
 }
 
 extension ReadingPlan {
@@ -156,61 +171,65 @@ public enum ReadingReminderSchedule {
     /// What is left of the reminder the app set for `fire`, once a day has
     /// been marked; nil when nothing is. Only the plans it `named` count:
     /// another may be due whose work isn't installed, which the app doesn't
-    /// remind of. One set by the version before doesn't say which it named, so
-    /// that is worked out from its `body`.
+    /// remind of.
     ///
     /// The app writes down what is in each work a moment after it sets the
     /// reminders, so `sections` may not have one of them yet. Its reading then
     /// keeps the name the app gave it, and if the reader has since moved on to
     /// another day, that day goes by its number: the reminder neither loses a
     /// plan nor names what has been read.
-    static func reminderLeft(at fire: Date, plans: [ReadingPlan], named: [ReadingReminder.Part]?, body: String,
+    static func reminderLeft(at fire: Date, plans: [ReadingPlan], named: ReadingReminder.Names,
                              sections: [Int: [SectionHeader]], schedules: [String: ReadingSchedule],
                              now: Date, calendar: Calendar) -> ReadingReminder? {
-        let named = named ?? guessed(body, on: fire, plans: plans, sections: sections, schedules: schedules,
-                                     now: now, calendar: calendar)
-        return left(at: fire, plans: plans, named: named, sections: sections, schedules: schedules,
+        let names = told(named, on: fire, plans: plans, sections: sections, schedules: schedules, now: now,
+                         calendar: calendar)
+        return left(at: fire, plans: plans, names: names, sections: sections, schedules: schedules,
                     calendar: calendar) { plan, _ in plan.reminderDay(on: fire, calendar: calendar) }
     }
 
-    private static func left(at fire: Date, plans: [ReadingPlan], named: [ReadingReminder.Part],
+    private static func left(at fire: Date, plans: [ReadingPlan], names: ReadingReminder.Names,
                              sections: [Int: [SectionHeader]], schedules: [String: ReadingSchedule],
                              calendar: Calendar,
                              dueDay: (ReadingPlan, ReadingReminder.Part) -> Int?) -> ReadingReminder? {
         var due: [(plan: ReadingPlan, part: ReadingReminder.Part)] = []
         for plan in plans {
-            guard let given = named.first(where: { $0.planID == plan.id }), let day = dueDay(plan, given)
+            guard let given = names.parts.first(where: { $0.planID == plan.id }), let day = dueDay(plan, given)
             else { continue }
             let known = portion(dayOf: plan, day, sections: sections, schedules: schedules)
             due.append((plan, known ?? (given.day == day ? given : ReadingReminder.Part(planID: plan.id, day: day))))
         }
-        return reminder(at: fire, due: due, calendar: calendar)
+        return reminder(at: fire, due: due, words: names.words, calendar: calendar)
     }
 
-    /// The plans the version before's reminder for `date` named, by its words.
-    /// Any reading in them that `sections` can't account for may be any plan's,
-    /// and then every plan counts, rather than one still due be lost.
-    private static func guessed(_ body: String, on date: Date, plans: [ReadingPlan],
-                                sections: [Int: [SectionHeader]], schedules: [String: ReadingSchedule],
-                                now: Date, calendar: Calendar) -> [ReadingReminder.Part] {
+    /// `names`, told from the words of the version before's reminder for `date`
+    /// where they are all there is. Any reading in those that `sections` can't
+    /// account for may be any plan's, and then every plan counts for now,
+    /// rather than one still due be lost.
+    private static func told(_ names: ReadingReminder.Names, on date: Date, plans: [ReadingPlan],
+                             sections: [Int: [SectionHeader]], schedules: [String: ReadingSchedule],
+                             now: Date, calendar: Calendar) -> ReadingReminder.Names {
+        guard let said = names.words else { return names }
         let today = "Today: "
-        let words = body.hasPrefix(today) ? String(body.dropFirst(today.count)) : body
-        var found: [ReadingReminder.Part] = []
-        for plan in plans {
-            // At the reader's own pace, the day it was for may be the one just
-            // read, which is the last before the next.
-            var days = [plan.day(on: date, calendar: calendar)]
-            if !plan.byDate, plan.read(on: now, calendar: calendar) { days.insert(plan.lastDay, at: 0) }
-            for day in days.compactMap({ $0 }) {
-                guard let part = portion(dayOf: plan, day, sections: sections, schedules: schedules),
-                      let name = part.name, names(words, name)
-                else { continue }
-                found.append(part)
-                break
+        let words = said.hasPrefix(today) ? String(said.dropFirst(today.count)) : said
+        // At the reader's own pace, the day it was for is the next one, or the
+        // one just read; or, where its words couldn't be told from before, one
+        // read since.
+        for since in [false, true] {
+            let found = plans.compactMap { plan -> ReadingReminder.Part? in
+                var days: [Int] = []
+                if !plan.byDate, plan.read(on: now, calendar: calendar), let last = plan.lastDay { days.append(last) }
+                if let next = plan.day(on: date, calendar: calendar) { days.append(next) }
+                if !plan.byDate, since { days += plan.readDays.sorted(by: >).prefix(daysAhead) }
+                for day in days {
+                    if let part = portion(dayOf: plan, day, sections: sections, schedules: schedules),
+                       let name = part.name, Self.names(words, name) { return part }
+                }
+                return nil
             }
+            if !found.isEmpty, list(found.compactMap(\.name)) == words { return .init(parts: found) }
         }
-        if !found.isEmpty, list(found.compactMap(\.name)) == words { return found }
-        return plans.map { ReadingReminder.Part(planID: $0.id, day: ReadingReminder.Part.anyDay) }
+        return .init(parts: plans.map { ReadingReminder.Part(planID: $0.id, day: ReadingReminder.Part.anyDay) },
+                     words: said)
     }
 
     /// Whether `name` is one of those `list` joined into `words`: "Genesis 1"
@@ -239,24 +258,22 @@ public enum ReadingReminderSchedule {
         return ReadingReminder.Part(planID: plan.id, day: day, section: start, unitID: work[start].id, name: name)
     }
 
+    /// `words` are the version before's, still to be told from.
     private static func reminder(at fire: Date, due: [(plan: ReadingPlan, part: ReadingReminder.Part)],
-                                 calendar: Calendar) -> ReadingReminder? {
+                                 words: String? = nil, calendar: Calendar) -> ReadingReminder? {
         guard let (plan, part) = due.first else { return nil }
         let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire)
-        let parts = due.map(\.part)
+        let names = ReadingReminder.Names(parts: due.map(\.part), words: words)
         guard due.count == 1 else {
-            let names = due.map { $0.part.name ?? "day \($0.part.day + 1) of \($0.plan.name)" }
-            return ReadingReminder(fireDate: components, title: "Today’s reading", body: list(names),
-                                   opening: nil, parts: parts)
+            let named = due.map { $0.part.name ?? "day \($0.part.day + 1) of \($0.plan.name)" }
+            return ReadingReminder(fireDate: components, title: "Today’s reading", body: list(named),
+                                   opening: nil, names: names)
         }
-        var opening: ReadingReminder.Opening?
-        if let section = part.section, let unitID = part.unitID {
-            opening = .init(planID: plan.id, sourceID: plan.sourceID, title: plan.title, section: section,
-                            unitID: unitID)
-        }
+        let opening = ReadingReminder.Opening(planID: plan.id, sourceID: plan.sourceID, title: plan.title,
+                                              section: part.section, unitID: part.unitID, day: part.day)
         let name = part.name ?? "day \(part.day + 1) of \(plan.days)"
         return ReadingReminder(fireDate: components, title: plan.name, body: "Today: \(name)",
-                               opening: opening, parts: parts)
+                               opening: opening, names: names)
     }
 
     /// Whether any plan's reading for `now`'s day is still to do, so a
@@ -278,11 +295,11 @@ public enum ReadingReminderSchedule {
         guard date.count == 3,
               let shown = calendar.date(from: DateComponents(year: date[0], month: date[1], day: date[2]))
         else { return nil }
-        let named = reminder.named ?? guessed(reminder.body, on: shown, plans: plans, sections: sections,
-                                              schedules: schedules, now: now, calendar: calendar)
-        let its = plans.filter { plan in named.contains { $0.planID == plan.id } }
+        let names = told(reminder.named ?? .init(words: reminder.body), on: shown, plans: plans, sections: sections,
+                         schedules: schedules, now: now, calendar: calendar)
+        let its = plans.filter { plan in names.parts.contains { $0.planID == plan.id } }
         guard isUnread(its, on: now, calendar: calendar) else { return nil }
-        return left(at: shown, plans: its, named: named, sections: sections, schedules: schedules,
+        return left(at: shown, plans: its, names: names, sections: sections, schedules: schedules,
                     calendar: calendar) { plan, part in
             let day = plan.reminderDay(on: plan.byDate ? shown : now, calendar: calendar)
             return part.day == ReadingReminder.Part.anyDay || part.day == day ? day : nil
@@ -393,6 +410,8 @@ public enum ReadingReminderScheduler {
     static let plansKey = "plans"
     static let dayKey = "day"
     static let nameKey = "name"
+    /// An older version's words, where which plans it named is still a guess.
+    static let wordsKey = "words"
 
     /// Asks to show notifications, the first time; true when allowed.
     public static func requestAuthorization() async -> Bool {
@@ -511,8 +530,8 @@ public enum ReadingReminderScheduler {
         for (waits, fireDate) in await centre.pendingRequests() where isReminder(waits.identifier) {
             guard let fire = fireDate.flatMap({ calendar.date(from: $0) }) else { continue }
             if let reminder = ReadingReminderSchedule.reminderLeft(
-                at: fire, plans: plans, named: waits.named, body: waits.body, sections: sections, schedules: schedules,
-                now: now, calendar: calendar) {
+                at: fire, plans: plans, named: waits.named ?? .init(words: waits.body), sections: sections,
+                schedules: schedules, now: now, calendar: calendar) {
                 reworded.append(reminder)
                 waiting.insert(waits.identifier)
             } else {
@@ -530,10 +549,12 @@ public enum ReadingReminderScheduler {
     /// What a tapped reminder opens, from its `userInfo`; nil for Home.
     public static func opening(from userInfo: [AnyHashable: Any]) -> ReadingReminder.Opening? {
         guard let plan = userInfo[planKey] as? String, let source = userInfo[sourceKey] as? Int,
-              let title = userInfo[titleKey] as? String, let section = userInfo[sectionKey] as? Int,
-              let unit = userInfo[unitKey] as? Int
+              let title = userInfo[titleKey] as? String
         else { return nil }
-        return .init(planID: plan, sourceID: source, title: title, section: section, unitID: unit)
+        let section = userInfo[sectionKey] as? Int, unit = userInfo[unitKey] as? Int
+        let day = names(from: userInfo)?.parts.first.map(\.day).flatMap { $0 < 0 ? nil : $0 }
+        guard unit != nil || day != nil else { return nil }
+        return .init(planID: plan, sourceID: source, title: title, section: section, unitID: unit, day: day)
     }
 
     /// What a reminder carries: the plans it names, and what a tap on it opens.
@@ -545,6 +566,7 @@ public enum ReadingReminderScheduler {
             named[nameKey] = part.name
             return named
         }]
+        info[wordsKey] = reminder.names.words
         if let opening = reminder.opening {
             info[planKey] = opening.planID
             info[sourceKey] = opening.sourceID
@@ -557,17 +579,18 @@ public enum ReadingReminderScheduler {
 
     /// The plans a reminder names, from its `userInfo`; nil where it doesn't
     /// say. The version before this wrote down only a single plan's portion.
-    static func parts(from userInfo: [AnyHashable: Any]) -> [ReadingReminder.Part]? {
+    static func names(from userInfo: [AnyHashable: Any]) -> ReadingReminder.Names? {
         guard let named = userInfo[plansKey] as? [[String: Any]] else {
             return (userInfo[planKey] as? String).map {
-                [ReadingReminder.Part(planID: $0, day: ReadingReminder.Part.anyDay)]
+                .init(parts: [ReadingReminder.Part(planID: $0, day: ReadingReminder.Part.anyDay)])
             }
         }
-        return named.compactMap { part in
+        let parts = named.compactMap { part -> ReadingReminder.Part? in
             guard let id = part[planKey] as? String, let day = part[dayKey] as? Int else { return nil }
             return ReadingReminder.Part(planID: id, day: day, section: part[sectionKey] as? Int,
                                         unitID: part[unitKey] as? Int, name: part[nameKey] as? String)
         }
+        return .init(parts: parts, words: userInfo[wordsKey] as? String)
     }
 
     /// Whether a notification is one of these reminders.
@@ -592,7 +615,7 @@ struct SystemReminderCentre: ReminderCentre {
 
     private static func reminder(_ request: UNNotificationRequest) -> ShownReminder {
         ShownReminder(identifier: request.identifier, body: request.content.body,
-                      named: ReadingReminderScheduler.parts(from: request.content.userInfo))
+                      named: ReadingReminderScheduler.names(from: request.content.userInfo))
     }
 
     func removePending(_ identifiers: [String]) {

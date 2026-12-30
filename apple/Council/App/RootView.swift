@@ -152,6 +152,10 @@ struct RootView: View {
             model.reminderTap = nil
             selection = .home
             otherPaths[.home] = tap.route.map { NavigationPath([$0]) } ?? NavigationPath()
+            guard tap.route == nil, let opening = tap.opening else { return }
+            Task {
+                if let route = await model.route(to: opening) { otherPaths[.home] = NavigationPath([route]) }
+            }
         }
         // Back in front, perhaps on another day: the reminders ahead move on,
         // and anything a widget changed meanwhile (a day marked read) shows.

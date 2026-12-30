@@ -362,6 +362,21 @@ final class AppModel {
         }
     }
 
+    /// Where a reminder opens that a widget reworded without knowing the work:
+    /// the first of the day's readings, or every day of the plan where that
+    /// can't be found, the work not being installed. Nil if the plan is gone.
+    func route(to opening: ReadingReminder.Opening) async -> ReadingRoute? {
+        let library = await openedLibrary()
+        guard let plan = readingPlans.plans().first(where: { $0.id == opening.planID }) else { return nil }
+        let sections = (try? await library?.sections(ofSource: plan.sourceID)) ?? []
+        guard let day = opening.day,
+              let start = plan.readings(day, titles: sections.map(\.title), schedule: ReadingSchedule.forPlan(plan))
+                  .first?.sections.lowerBound,
+              sections.indices.contains(start)
+        else { return .planDays(id: plan.id) }
+        return .source(id: plan.sourceID, title: plan.title, unitID: sections[start].id)
+    }
+
     /// Puts the reading-plan reminders for the days ahead in Notification
     /// Centre, as the plans and the reminder setting now stand, replacing
     /// those put there before; with the reminder off, takes them away.
@@ -596,9 +611,11 @@ struct ReminderTap: Equatable, Identifiable {
     let id = UUID()
     let opening: ReadingReminder.Opening?
 
-    /// Where the portion opens in the reader.
+    /// Where the portion opens in the reader, if the reminder says where it
+    /// starts (`AppModel.route(to:)` finds out otherwise).
     var route: ReadingRoute? {
-        opening.map { .source(id: $0.sourceID, title: $0.title, unitID: $0.unitID) }
+        guard let opening, let unitID = opening.unitID else { return nil }
+        return .source(id: opening.sourceID, title: opening.title, unitID: unitID)
     }
 }
 
