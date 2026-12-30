@@ -130,10 +130,12 @@ private struct GoldenBibles: Decodable {
         let golden = try GoldenBibles.load()
         let retrieval = try golden.retrieval()
         for ask in golden.ask {
-            let passages = try await retrieval.namedScripture(ask.query, within: golden.scope(ask.within))
-            #expect(passages.map(GoldenBibles.Passage.init) == ask.expected.passages, "\(ask.query)")
-            let lacking = try await retrieval.passagesLacking(ask.query, within: golden.scope(ask.within))
-            #expect(ChatText.passagesLacking(lacking) == ask.expected.lacking, "\(ask.query)")
+            for query in [ask.query, ask.query.replacingOccurrences(of: "'", with: "\u{2019}")] {
+                let passages = try await retrieval.namedScripture(query, within: golden.scope(ask.within))
+                #expect(passages.map(GoldenBibles.Passage.init) == ask.expected.passages, "\(query)")
+                let lacking = try await retrieval.passagesLacking(query, within: golden.scope(ask.within))
+                #expect(ChatText.passagesLacking(lacking) == ask.expected.lacking, "\(query)")
+            }
         }
     }
 

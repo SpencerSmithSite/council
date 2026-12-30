@@ -8,11 +8,15 @@ import '../screens/chat_screen.dart';
 import '../screens/note_editor_screen.dart';
 import '../services/annotation_service.dart';
 import '../services/chat_history_service.dart';
+import '../services/proof_texts.dart';
 import '../theme/app_theme.dart';
 import '../theme/highlight_colours.dart';
+import '../widgets/proof_text_sheet.dart';
 import 'annotation_anchors.dart';
+import 'bible_layout.dart';
 import 'passage_action_bar.dart';
 import 'passage_segments.dart';
+import 'poetry_line.dart';
 
 /// A passage that can be marked up.
 ///
@@ -40,6 +44,10 @@ class PassageReader extends StatefulWidget {
   /// so the toolbar sits above it rather than on top of it.
   final double toolbarBottomInset;
 
+  /// How the work cites Scripture: its citations are then in the accent, and a
+  /// tap on one opens the verse. Null where they aren't to be tapped.
+  final ProofTextStyle? proofTexts;
+
   /// The words read-aloud is saying, as offsets into [content], marked in the
   /// accent and kept on screen as they move.
   final int? speakingStart;
@@ -54,6 +62,14 @@ class PassageReader extends StatefulWidget {
   /// the passage isn't a chapter of a Bible the index numbers.
   final Future<void> Function(int verse, String words)? onStudyVerse;
 
+  /// Whether this is a chapter of a Bible, to be set as a page of one: in
+  /// [layout]'s paragraphs and lines of poetry, with small raised numbers.
+  final bool biblePage;
+
+  /// Where the chapter's blocks begin. Null where the Bible has no layout
+  /// file, and the chapter is one paragraph.
+  final ChapterLayout? layout;
+
   const PassageReader({
     super.key,
     required this.contentUnitId,
@@ -62,10 +78,13 @@ class PassageReader extends StatefulWidget {
     this.sourceTitle,
     this.style,
     this.toolbarBottomInset = 24,
+    this.proofTexts,
     this.speakingStart,
     this.speakingEnd,
     this.markedVerses,
     this.onStudyVerse,
+    this.biblePage = false,
+    this.layout,
   });
 
   @override
@@ -76,10 +95,17 @@ class _PassageReaderState extends State<PassageReader> {
   final _annotations = AnnotationService();
 
   late SegmentedPassage _passage;
+
+  /// The blocks of a Bible page; null for anything else.
+  List<PageBlock>? _blocks;
   List<TapGestureRecognizer> _recognizers = const [];
   List<Highlight> _highlights = const [];
   int _highlightLoads = 0;
   final Set<int> _selected = {};
+
+  /// The Scripture cited here, and a recognizer for each.
+  List<ProofText> _proofs = const [];
+  List<TapGestureRecognizer> _proofRecognizers = const [];
 
   OverlayEntry? _toolbar;
 
@@ -135,18 +161,25 @@ class _PassageReaderState extends State<PassageReader> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _revealSpeaking());
     }
     if (oldWidget.content != widget.content ||
-        oldWidget.contentUnitId != widget.contentUnitId) {
+        oldWidget.contentUnitId != widget.contentUnitId ||
+        oldWidget.biblePage != widget.biblePage ||
+        oldWidget.layout != widget.layout) {
       // A new section: nothing from the old one may survive, least of all a
       // selection whose indices now point at different words.
       _clearSelection();
       _parse();
       _loadHighlights();
+    } else if (oldWidget.proofTexts != widget.proofTexts) {
+      _findProofs();
     }
   }
 
   @override
   void dispose() {
     _removeToolbar();
+    for (final recognizer in _proofRecognizers) {
+      recognizer.dispose();
+    }
     for (final recognizer in _recognizers) {
       recognizer.dispose();
     }
@@ -155,6 +188,9 @@ class _PassageReaderState extends State<PassageReader> {
 
   void _parse() {
     _passage = segmentPassage(widget.content);
+    _blocks = widget.biblePage && _passage.kind == SegmentKind.verse
+        ? pageBlocks(_passage, widget.content, widget.layout)
+        : null;
     for (final recognizer in _recognizers) {
       recognizer.dispose();
     }
@@ -164,7 +200,134 @@ class _PassageReaderState extends State<PassageReader> {
       for (final segment in _passage.segments)
         TapGestureRecognizer()..onTap = () => _toggle(segment.index),
     ];
+    _findProofs();
   }
+
+  void _findProofs() {
+    for (final recognizer in _proofRecognizers) {
+      recognizer.dispose();
+    }
+    final style = widget.proofTexts;
+    _proofs =
+        style == null ? const [] : ProofTexts.find(widget.content, style);
+    _proofRecognizers = [
+      for (final proof in _proofs)
+        TapGestureRecognizer()..onTap = () => _openProof(proof),
+    ];
+  }
+
+  /// Opens the verse. While something is selected a tap goes on selecting, as
+  /// it does on the words around: the toolbar is up, and the reader is
+  /// choosing a passage rather than looking one up.
+  void _openProof(ProofText proof) {
+    if (_selected.isNotEmpty) {
+      for (final segment in _passage.segments) {
+        if (segment.overlaps(proof.start, proof.end)) {
+          return _toggle(segment.index);
+        }
+      }
+    }
+    showProofTextSheet(context, proof: proof, style: widget.proofTexts!);
+  }
+
+  /// Selects the piece under a long press. A tap does it anywhere else; this is
+  /// for a paragraph that is all citations, like the proofs under an article.
+  void _selectAt(Offset position) {
+    final paragraph = _textKey.currentContext?.findRenderObject();
+    if (paragraph is! RenderParagraph) return;
+    final at = paragraph
+        .getPositionForOffset(paragraph.globalToLocal(position))
+        .offset;
+    var laidOut = 0;
+    for (final segment in _passage.segments) {
+      if (segment.index > 0) {
+        laidOut += _passage.kind == SegmentKind.verse ? 1 : 2;
+      }
+      if (segment.number != null) {
+        laidOut += '${segment.number}\u2009'.length;
+      }
+      laidOut += segment.text.length;
+      if (at <= laidOut) {
+        if (!_selected.contains(segment.index)) _toggle(segment.index);
+        return;
+      }
+    }
+  }
+
+  /// The citations in [segment], as (from, to) in its text, with the place of
+  /// each in [_proofs]. One that a sentence's end runs through ("Rom. |
+  /// XII. 3") is in both pieces.
+  List<(int, int, int)> _proofsIn(PassageSegment segment, int textStart) => [
+        for (final (i, proof) in _proofs.indexed)
+          if (proof.start < segment.end && proof.end > textStart)
+            (
+              (proof.start - textStart).clamp(0, segment.text.length),
+              (proof.end - textStart).clamp(0, segment.text.length),
+              i,
+            ),
+      ];
+
+  /// [segment] with its citations in the accent. Each opens its verse and is
+  /// read out in full ("Romans 3:28" for "Rom. iii. 28"); the words between
+  /// select the segment, as everywhere. [said] holds the citations read out so
+  /// far on the page: one in two pieces, or two segments, is read out once.
+  TextSpan _withProofs(PassageSegment segment, List<(int, int, int)> proofs,
+      {required TextStyle style,
+      required int from,
+      required int to,
+      required Paint spoken,
+      required Color accent,
+      required Set<int> said}) {
+    final text = segment.text;
+    // Everywhere the style or the tap changes.
+    final cuts = {
+      0,
+      text.length,
+      for (final (start, end, _) in proofs) ...[start, end],
+      if (from >= 0 && to > from) ...[from, to],
+    }.toList()
+      ..sort();
+    // Where a screen reader is on, the commas between citations aren't stops.
+    final reader = MediaQuery.accessibleNavigationOf(context);
+    final pieces = <InlineSpan>[];
+    for (var n = 0; n + 1 < cuts.length; n++) {
+      final (start, end) = (cuts[n], cuts[n + 1]);
+      final words = text.substring(start, end);
+      var shown = from >= 0 && start >= from && end <= to
+          ? style.copyWith(background: spoken)
+          : style;
+      final index = proofs
+          .where((p) => start >= p.$1 && end <= p.$2)
+          .map((p) => p.$3)
+          .firstOrNull;
+      if (index != null) {
+        shown = shown.copyWith(color: accent);
+        final isFirst = said.add(index);
+        pieces.add(TextSpan(
+          text: words,
+          style: shown,
+          recognizer: reader && !isFirst ? null : _proofRecognizers[index],
+          semanticsLabel: isFirst ? _proofs[index].label : '',
+        ));
+        continue;
+      }
+      final silent = !_hasWords.hasMatch(words);
+      pieces.add(TextSpan(
+        text: words,
+        style: shown,
+        recognizer:
+            reader && silent ? null : _recognizers[segment.index],
+        semanticsLabel: start == 0 && segment.number != null
+            ? '${_passage.noun(1)} ${segment.number}. $words'
+            : silent
+                ? ''
+                : null,
+      ));
+    }
+    return TextSpan(children: pieces);
+  }
+
+  static final _hasWords = RegExp(r'[\p{L}\p{N}]', unicode: true);
 
   Future<void> _loadHighlights() async {
     // The newest read wins: one begun before a mark was made or cleared must
@@ -195,8 +358,7 @@ class _PassageReaderState extends State<PassageReader> {
   /// Where the page shows [highlight], or null when its quote is no longer in
   /// the passage. Such a mark is left alone by what is done to the words its
   /// old offsets fall on.
-  (int, int)? _placeOf(Highlight highlight) =>
-      switch (
+  (int, int)? _placeOf(Highlight highlight) => switch (
           PassageAnchors(_passage, widget.content).locateHighlight(highlight)) {
         AnchorInPlace() => (highlight.charStart, highlight.charEnd),
         AnchorMoved(:final start, :final end) => (start, end),
@@ -507,6 +669,7 @@ class _PassageReaderState extends State<PassageReader> {
             .copyWith(fontFamily: kReadingFontFamily);
 
     if (_passage.isEmpty) return const SizedBox.shrink();
+    if (_blocks case final blocks?) return _bible(context, blocks, base);
 
     final wash = selectionWash(context);
     final separator = _passage.kind == SegmentKind.verse ? ' ' : '\n\n';
@@ -526,6 +689,7 @@ class _PassageReaderState extends State<PassageReader> {
     _markedDisplay = null;
     var markStart = -1;
 
+    final said = <int>{};
     final spans = <InlineSpan>[];
     for (final segment in _passage.segments) {
       if (segment.index > 0) {
@@ -582,6 +746,17 @@ class _PassageReaderState extends State<PassageReader> {
       if (from >= 0 && to > from) {
         _speakingDisplay = TextSelection(
             baseOffset: laidOut + from, extentOffset: laidOut + to);
+      }
+      final proofs = _proofsIn(segment, textStart);
+      if (proofs.isNotEmpty) {
+        spans.add(_withProofs(segment, proofs,
+            style: style,
+            from: from,
+            to: to,
+            spoken: speakingPaint,
+            accent: theme.colorScheme.primary,
+            said: said));
+      } else if (from >= 0 && to > from) {
         final spoken = style.copyWith(background: speakingPaint);
         // Three runs of one segment. A tap is handled by the run it lands
         // on, so each carries the segment's recognizer; a verse's label goes
@@ -624,28 +799,308 @@ class _PassageReaderState extends State<PassageReader> {
       }
     }
 
-    return Text.rich(
+    final text = Text.rich(
       TextSpan(children: spans),
       key: _textKey,
       style: base,
     );
+    if (_proofs.isEmpty) return text;
+    return GestureDetector(
+      // TalkBack's double-tap and hold is a long press at the spot it is on,
+      // so it reaches this without another action on the whole page.
+      excludeFromSemantics: true,
+      onLongPressStart: (press) => _selectAt(press.globalPosition),
+      child: text,
+    );
+  }
+
+  // ----------------------------------------------------------------- a Bible page
+
+  /// The page's measures, in ems of the text. The Apple app's are in
+  /// apple/Council/Features/Reader/PassageLayout.swift.
+  static const double _indent = 1.5;
+  static const double _gutter = 1.45;
+  static const double _hang = 1.3;
+  static const double _levelStep = 1.3;
+  static const double _stanzaGap = 0.7;
+  static const double _verseGap = 0.32;
+
+  /// The text size from which poetry gives up its gutter: a phone's line then
+  /// holds three or four words, and needs all of them.
+  static const double _largeText = 34;
+
+  Widget _bible(BuildContext context, List<PageBlock> blocks, TextStyle base) {
+    final theme = Theme.of(context);
+    final em = base.fontSize ?? 16;
+    final large = MediaQuery.textScalerOf(context).scale(em) >= _largeText;
+    // Poetry among prose is set in from it; a psalm, all poetry, isn't.
+    final amongProse = blocks.any((b) => b.kind == BlockKind.paragraph);
+    _speakingDisplay = null;
+    _markedDisplay = null;
+    _speakingIn = null;
+    _markedIn = null;
+
+    // A verse is read out whole where it begins, so a screen reader goes a
+    // verse at a time whatever lines the verse runs over. A block with nothing
+    // but the rest of a verse in it has nothing left to say.
+    bool carriesOn(PageBlock b) => b.pieces.every((p) => !p.opens);
+
+    final children = <Widget>[];
+    for (final (i, block) in blocks.indexed) {
+      final previous = i == 0 ? null : blocks[i - 1];
+      final poetry = block.kind.isPoetry;
+      final above = previous == null
+          ? 0.0
+          : block.gap || previous.kind.isPoetry != poetry
+              ? _stanzaGap
+              : poetry && block.pieces.first.opens ||
+                      // In place of the indent, which large text gives up.
+                      large && block.kind == BlockKind.paragraph
+                  ? _verseGap
+                  : 0.0;
+      final indented = block.kind == BlockKind.paragraph &&
+          previous != null &&
+          !previous.kind.isPoetry;
+      final hung = poetry && !large;
+
+      final runs = <TextRun>[
+        if (indented && !large) TextRun.space(em * _indent),
+        for (final (n, piece) in block.pieces.indexed) ...[
+          if (n > 0) TextRun(' ', base),
+          ..._runs(theme, base, piece,
+              // A line of poetry's own number hangs beside it.
+              number: !(hung && n == 0)),
+        ],
+      ];
+
+      Widget child;
+      if (hung) {
+        final opening = block.pieces.first;
+        final segment = _passage.segments[opening.segment];
+        child = Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: em * (_gutter + (amongProse ? _indent : 0)),
+              child: opening.opens && segment.number != null
+                  ? Padding(
+                      padding: EdgeInsetsDirectional.only(
+                          start: amongProse ? em * _indent : 0),
+                      child: ExcludeSemantics(
+                        child: Text.rich(
+                          TextSpan(
+                            text: '${segment.number}',
+                            style: _numberStyle(theme, base),
+                            recognizer: _recognizers[segment.index],
+                          ),
+                          softWrap: false,
+                          overflow: TextOverflow.visible,
+                        ),
+                      ),
+                    )
+                  : null,
+            ),
+            SizedBox(width: em * _levelStep * block.kind.level),
+            Expanded(child: PoetryLine(runs: runs, hang: em * _hang)),
+          ],
+        );
+      } else {
+        child = Text.rich(
+          TextSpan(children: [for (final run in runs) run.span()]),
+          style: base,
+        );
+      }
+      if (carriesOn(block)) child = ExcludeSemantics(child: child);
+      _findPlaces(block, runs, i);
+      children.add(Padding(
+        key: _blockKeys[i] ??= GlobalKey(),
+        padding: EdgeInsets.only(top: em * above),
+        child: child,
+      ));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+  }
+
+  /// A verse's number: Literata's own small raised figures.
+  static TextStyle _numberStyle(ThemeData theme, TextStyle style) =>
+      style.copyWith(
+        fontWeight: FontWeight.w600,
+        color: theme.colorScheme.primary,
+        fontFeatures: const [FontFeature('numr')],
+      );
+
+  /// The words of [piece] and what marks them: a selection or a highlight
+  /// across all of them, the read-aloud mark across some.
+  List<TextRun> _runs(ThemeData theme, TextStyle base, BlockPiece piece,
+      {required bool number}) {
+    final segment = _passage.segments[piece.segment];
+    final dark = theme.brightness == Brightness.dark;
+    final highlight = _highlightOn(segment);
+    final background = _selected.contains(segment.index)
+        ? selectionWash(context)
+        : _isMarked(segment)
+            ? theme.colorScheme.primary.withValues(alpha: dark ? 0.24 : 0.12)
+            : highlight == null
+                ? null
+                : HighlightColour.fromId(highlight.colour)
+                    .resolve(theme.brightness);
+    final style = background == null
+        ? base
+        : base.copyWith(background: Paint()..color = background);
+    final recognizer = _recognizers[segment.index];
+
+    // Where the words being read aloud fall in this piece.
+    final textStart = segment.end - segment.text.length;
+    final from =
+        ((widget.speakingStart ?? -1) - textStart).clamp(piece.from, piece.to);
+    final to =
+        ((widget.speakingEnd ?? -1) - textStart).clamp(piece.from, piece.to);
+    final label = !piece.opens
+        ? ''
+        : segment.number == null
+            ? null
+            : '${_passage.noun(1)} ${segment.number}. ${segment.text}';
+
+    TextRun words(int a, int b, TextStyle style, String? label) =>
+        TextRun(segment.text.substring(a, b), style,
+            recognizer: recognizer, semanticsLabel: label);
+    return [
+      if (number && piece.opens && segment.number != null)
+        // Held to its word: a number alone at a line's end is lost.
+        TextRun('${segment.number}\u202F', _numberStyle(theme, style),
+            recognizer: recognizer),
+      if (from < to && widget.speakingStart != null) ...[
+        if (from > piece.from) words(piece.from, from, style, label),
+        words(
+            from,
+            to,
+            base.copyWith(
+                background: Paint()
+                  ..color = theme.colorScheme.primary
+                      .withValues(alpha: dark ? 0.3 : 0.18)),
+            from > piece.from && label != null ? '' : label),
+        if (to < piece.to)
+          words(to, piece.to, style, label == null ? null : ''),
+      ] else
+        words(piece.from, piece.to, style, label),
+    ];
+  }
+
+  bool _isMarked(PassageSegment segment) {
+    final marked = _marksShown ? widget.markedVerses : null;
+    final number = segment.number;
+    return marked != null &&
+        number != null &&
+        number >= marked.first &&
+        (marked.last == null || number <= marked.last!);
+  }
+
+  /// The block the words being read aloud, or the first marked verse, begin
+  /// in, and in a paragraph where in it. A line of poetry is brought on screen
+  /// whole.
+  int? _speakingIn;
+  int? _markedIn;
+  final Map<int, GlobalKey> _blockKeys = {};
+
+  /// Notes where this block's share of them is.
+  void _findPlaces(PageBlock block, List<TextRun> runs, int index) {
+    final speakingStart = widget.speakingStart;
+    final speakingEnd = widget.speakingEnd;
+    for (final (n, piece) in block.pieces.indexed) {
+      final segment = _passage.segments[piece.segment];
+      final start = segment.end - segment.text.length + piece.from;
+      final end = start + piece.to - piece.from;
+      if (_speakingIn == null &&
+          speakingStart != null &&
+          speakingEnd != null &&
+          speakingStart < end &&
+          speakingEnd > start) {
+        _speakingIn = index;
+        if (!block.kind.isPoetry) {
+          final at = _wordsBefore(block, runs, n);
+          _speakingDisplay = TextSelection(
+              baseOffset: at + (speakingStart - start).clamp(0, end - start),
+              extentOffset: at + (speakingEnd - start).clamp(0, end - start));
+        }
+      }
+      if (_markedIn == null && _isMarked(segment)) {
+        _markedIn = index;
+        if (!block.kind.isPoetry) {
+          final at = _wordsBefore(block, runs, n);
+          _markedDisplay = TextSelection(
+              baseOffset: at, extentOffset: at + piece.to - piece.from);
+        }
+      }
+    }
+  }
+
+  /// How many code units of a laid-out paragraph come before the words of its
+  /// [n]th piece: the indent, and each earlier piece with its number and the
+  /// space after it.
+  int _wordsBefore(PageBlock block, List<TextRun> runs, int n) {
+    int number(BlockPiece piece) {
+      final number = _passage.segments[piece.segment].number;
+      return piece.opens && number != null ? '$number\u202F'.length : 0;
+    }
+
+    var at = runs.first.isSpace ? 1 : 0;
+    for (final piece in block.pieces.take(n)) {
+      at += number(piece) + piece.to - piece.from + 1;
+    }
+    return at + number(block.pieces[n]);
+  }
+
+  /// The laid-out text to bring on screen for [selection] on an ordinary page,
+  /// or on a Bible page for block [index].
+  (RenderObject, Rect)? _place(int? index, TextSelection? selection) {
+    if (_blocks == null) {
+      final paragraph = _textKey.currentContext?.findRenderObject();
+      return selection == null || paragraph is! RenderParagraph
+          ? null
+          : _boxes(paragraph, selection);
+    }
+    final box = _blockKeys[index]?.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    if (selection == null) return (box, Offset.zero & box.size);
+    RenderParagraph? paragraph;
+    void look(RenderObject object) {
+      if (paragraph != null) return;
+      object is RenderParagraph
+          ? paragraph = object
+          : object.visitChildren(look);
+    }
+
+    look(box);
+    return paragraph == null ? null : _boxes(paragraph!, selection);
+  }
+
+  static (RenderObject, Rect)? _boxes(
+      RenderParagraph paragraph, TextSelection selection) {
+    final boxes = paragraph.getBoxesForSelection(selection);
+    if (boxes.isEmpty) return null;
+    var rect = boxes.first.toRect();
+    for (final box in boxes.skip(1)) {
+      rect = rect.expandToInclude(box.toRect());
+    }
+    return (paragraph, rect);
   }
 
   /// Scrolls the marked verses to near the top of the page, where a reader
   /// who asked for "Romans 3:28" starts reading.
   void _revealMarked() {
-    final selection = _markedDisplay;
-    final paragraph = _textKey.currentContext?.findRenderObject();
-    if (!mounted || selection == null || paragraph is! RenderParagraph) return;
-    final boxes = paragraph.getBoxesForSelection(selection);
-    if (boxes.isEmpty) return;
-    final rect = boxes.first.toRect();
-    final viewport = RenderAbstractViewport.maybeOf(paragraph);
+    if (!mounted) return;
+    final place = _place(_markedIn, _markedDisplay);
+    if (place == null) return;
+    final (shown, rect) = place;
+    final viewport = RenderAbstractViewport.maybeOf(shown);
     final scrollable = Scrollable.maybeOf(context);
     if (viewport == null || scrollable == null) return;
     final position = scrollable.position;
     final target = viewport
-        .getOffsetToReveal(paragraph, 0.2, rect: rect)
+        .getOffsetToReveal(shown, 0.2, rect: rect)
         .offset
         .clamp(position.minScrollExtent, position.maxScrollExtent);
     position.animateTo(
@@ -657,18 +1112,13 @@ class _PassageReaderState extends State<PassageReader> {
 
   /// Scrolls the words being read aloud into view, if they've left it.
   void _revealSpeaking() {
-    final selection = _speakingDisplay;
-    final paragraph = _textKey.currentContext?.findRenderObject();
-    if (!mounted || selection == null || paragraph is! RenderParagraph) return;
-    final boxes = paragraph.getBoxesForSelection(selection);
-    if (boxes.isEmpty) return;
-    var rect = boxes.first.toRect();
-    for (final box in boxes.skip(1)) {
-      rect = rect.expandToInclude(box.toRect());
-    }
+    if (!mounted) return;
+    final place = _place(_speakingIn, _speakingDisplay);
+    if (place == null) return;
+    final (shown, rect) = place;
     // Room above and below, so the line isn't read at the very edge or
     // under the player floating at the foot of the page.
-    paragraph.showOnScreen(
+    shown.showOnScreen(
       rect: rect.inflate(96),
       duration: const Duration(milliseconds: 350),
       curve: Curves.easeInOut,

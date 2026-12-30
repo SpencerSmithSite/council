@@ -30,6 +30,7 @@ private struct GoldenNumbers: Decodable {
         let bible: String
         let reference: String
         let here: String?
+        let passages: [String]
     }
 
     let bibles: [Bible]
@@ -90,6 +91,8 @@ private struct GoldenNumbers: Decodable {
         for entry in golden.references {
             let reference = try #require(ScriptureReference.parse(entry.reference))
             #expect(try numbers(entry.bible).referenceHere(reference)?.display == entry.here,
+                    "\(entry.reference) in \(entry.bible)")
+            #expect(try numbers(entry.bible).passagesHere(reference).map(\.display) == entry.passages,
                     "\(entry.reference) in \(entry.bible)")
         }
     }

@@ -15,7 +15,6 @@ import 'search/quote_check.dart';
 import 'search/semantic_search.dart';
 import 'search/search_spelling.dart';
 import 'search/spelling_index.dart';
-import 'psalm_numbering.dart';
 import 'packs/pack_service.dart';
 import 'scripture_reference.dart';
 import 'verse_numbers.dart';
@@ -74,7 +73,7 @@ class DatabaseService {
   /// This governs the database that ships *inside the binary*, and nothing
   /// else. It can only change with a release, because the file it describes
   /// can only change with a release.
-  static const int corpusVersion = 16;
+  static const int corpusVersion = 17;
 
   /// Which assignment of row ids the bundled database belongs to.
   ///
@@ -94,8 +93,11 @@ class DatabaseService {
   /// (`tools/correct_in_place.py`): the ids kept their meaning, so readers'
   /// annotations stay put, but their text changed under them. Space 4 is the
   /// same kind of change: misprints corrected in the five catechisms
-  /// (`tools/apply_errata.py`).
-  static const int idSpace = 4;
+  /// (`tools/apply_errata.py`). Space 5 is that again: the text of 37
+  /// published works, the Geneva Bible and Malachi 4 corrected in place, 30
+  /// passages that weren't the works' own gone, and one work moved to Clement
+  /// of Alexandria's pack.
+  static const int idSpace = 5;
 
   /// The embedding model this build encodes queries with.
   ///
@@ -1115,11 +1117,12 @@ class DatabaseService {
     final named = pasted.named.bibles;
     final here = await _onDevice(named, within);
     if (here.isEmpty) return const [];
-    final isMixed = _isMixed(await _biblesFor(named, within));
+    final beside = await _biblesFor(named, within);
     final lacking = <({List<String> passages, List<String> bibles})>[];
     final seen = <String>{};
     for (final reference in references) {
       if (!seen.add(reference.display)) continue;
+      final isMixed = _isMixed(beside, reference);
       final bibles = [
         for (final b in here)
           if ((await _passagesInOne(b.slug, reference, isMixed: isMixed)).isEmpty)
@@ -1198,7 +1201,7 @@ class DatabaseService {
   Future<List<ScripturePassage>> _passagesIn(
       List<String> bibles, ScriptureReference reference,
       {required bool orKingJames}) async {
-    final isMixed = _isMixed(bibles);
+    final isMixed = _isMixed(bibles, reference);
     final found = <ScripturePassage>[
       for (final slug in bibles)
         ...await _passagesInOne(slug, reference, isMixed: isMixed),
@@ -1208,11 +1211,15 @@ class DatabaseService {
     return [if (passage != null) passage];
   }
 
-  /// Whether [bibles] number the Psalms differently from each other. Side by
-  /// side, they show the same psalm rather than the same number.
-  static bool _isMixed(List<String> bibles) =>
+  /// Whether [bibles] can number [reference] differently from each other. Side by
+  /// side, they show the same words rather than the same number, and the number
+  /// is the King James's. The two that number the Psalms as the Greek does agree
+  /// on those, and not on Jeremiah.
+  static bool _isMixed(List<String> bibles, ScriptureReference reference) =>
       bibles.any(greekNumberedBibles.contains) &&
-      !bibles.every(greekNumberedBibles.contains);
+      (reference.book.name == 'Psalms'
+          ? !bibles.every(greekNumberedBibles.contains)
+          : bibles.length > 1);
 
   /// [reference] in the Bible whose slug is [slug], beside others when
   /// [isMixed] ([_isMixed]). Empty where it hasn't got it.
@@ -1227,34 +1234,18 @@ class DatabaseService {
   }
 
   /// A King James [reference] in a Bible that numbers the Psalms as the Greek
-  /// does. Its verses come with the one before and the one after, because a
-  /// few psalms also divide their verses differently.
+  /// does: the verses that have its words, by the table that the verse sheet
+  /// uses, and one passage for each chapter they are in. Of a run of chapters,
+  /// the first [maxNamedScripture].
   Future<List<ScripturePassage>> _greekPassages(
       ScriptureReference reference, String slug) async {
     final found = <ScripturePassage>[];
-    for (final psalm in GreekPsalm.of(reference)) {
-      final there = psalm.reference;
+    final places =
+        VerseNumbers.of(slug)?.passagesHere(reference) ?? [reference];
+    for (final there in places.take(maxNamedScripture)) {
       final row = await _chapter(slug, there.chapterTitle);
-      if (row == null) continue;
-      final content = row['content'] as String? ?? '';
-      final verses = there.versesInFirstChapter;
-      if (verses == null || there.book.name != 'Psalms') {
-        final passage = _passageOf(there, row);
-        if (passage != null) found.add(passage);
-        continue;
-      }
-      var shift = psalm.shift;
-      if (shift == null) {
-        final here = await _chapter(kjvSourceSlug, reference.chapterTitle);
-        shift = scriptureVerseCount(content) -
-            scriptureVerseCount(here?['content'] as String? ?? '');
-      }
-      final last = verses.last;
-      final lines = scriptureVerseLines(content, verses.first + shift - 1,
-          last == null ? null : last + shift + 1);
-      if (lines.isNotEmpty) {
-        found.add(ScripturePassage(there.shifted(shift), row, lines));
-      }
+      final passage = row == null ? null : _passageOf(there, row);
+      if (passage != null) found.add(passage);
     }
     return found;
   }
@@ -1582,6 +1573,36 @@ class DatabaseService {
         ORDER BY s.id
       ''');
 
+  /// The shelf's rows for one author's works, for their page
+  /// (`LibraryAuthor`): those credited to them, and those with no author
+  /// recorded that [LibraryScope.uncredited] says are theirs.
+  Future<List<Map<String, dynamic>>> worksBy(String author) {
+    final name = author.trim();
+    final uncredited = [
+      for (final MapEntry(key: id, value: writer)
+          in LibraryScope.uncredited.entries)
+        if (writer == name) id,
+    ];
+    return database.rawQuery('''
+        SELECT s.id, s.title, s.author, s.date_composed,
+               COALESCE(t.name, 'Other') AS tradition,
+               COUNT(cu.id) AS units
+        FROM sources s
+        LEFT JOIN traditions t ON s.tradition_id = t.id
+        JOIN content_units cu ON cu.source_id = s.id
+        WHERE TRIM(s.author) = ?
+           OR (TRIM(COALESCE(s.author, '')) = ''
+               AND s.id IN (${List.filled(uncredited.length, '?').join(', ')}))
+        GROUP BY s.id
+      ''', [name, ...uncredited]);
+  }
+
+  /// The id of every work on the device.
+  Future<Set<int>> sourceIds() async => {
+        for (final row in await database.query('sources', columns: ['id']))
+          row['id'] as int,
+      };
+
   /// Get all traditions
   Future<List<Map<String, dynamic>>> getTraditions() async {
     return await database.query('traditions', orderBy: 'name');
@@ -1698,6 +1719,17 @@ class DatabaseService {
     final rows = await database
         .rawQuery('SELECT slug FROM sources WHERE id = ?', [sourceId]);
     return rows.isEmpty ? null : VerseNumbers.of(rows.first['slug'] as String?);
+  }
+
+  /// The slug of [sourceId] where it is a Bible, which names its layout file
+  /// (`BibleLayout`); null for any other work.
+  Future<String?> bibleSlug(int sourceId) async {
+    final rows = await database.rawQuery('''
+      SELECT s.slug FROM sources s
+      JOIN source_types st ON s.source_type_id = st.id
+      WHERE s.id = ? AND st.slug = 'scripture'
+    ''', [sourceId]);
+    return rows.isEmpty ? null : rows.first['slug'] as String?;
   }
 
   /// Get tags for content unit

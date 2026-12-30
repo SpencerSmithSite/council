@@ -1,0 +1,1237 @@
+{
+ "comment": "A brief note on each author, shown on their page in the apps: who they were, and what was special about them. Written for Council at Captain's request on 2026-12-27, as the exception to rule 5 in AGENTS.md. Not library text: never loaded into the corpus, Search or Ask. checked says where the facts were read. Every author with a page needs one, so a new author gets a note here too. Don't add or reword one without Captain's approval. tools/build_packs.py copies text into assets/pack_catalogue.json as authorDescriptions.",
+ "authors": {
+  "A. T. Robertson": {
+   "text": "Archibald Thomas Robertson (1863 to 1934) taught the New Testament at the Southern Baptist seminary in Louisville, Kentucky. He was one of the leading scholars of New Testament Greek of his day, and wrote a very large grammar of it.",
+   "checked": [
+    "Wikipedia, A. T. Robertson"
+   ]
+  },
+  "Adam Clarke": {
+   "text": "Adam Clarke (about 1762 to 1832) was an Irish-born Methodist preacher and scholar who was three times president of the Methodist Conference in Britain. He is best remembered for his commentary on the whole Bible.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Clarke, Adam"
+   ]
+  },
+  "Albert Barnes": {
+   "text": "Albert Barnes (1798 to 1870) was a Presbyterian pastor in Philadelphia and an opponent of slavery. He was tried for heresy in 1835 and cleared by his church's General Assembly the next year. His Notes explain the New Testament verse by verse.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Barnes, Albert"
+   ]
+  },
+  "Alexander Maclaren": {
+   "text": "Alexander Maclaren (1826 to 1910) was a Scottish Baptist who preached in Manchester for most of his life. He was known for sermons that open up a passage of Scripture point by point, and was twice president of the Baptist Union.",
+   "checked": [
+    "Wikipedia, Alexander Maclaren"
+   ]
+  },
+  "Alexander of Alexandria": {
+   "text": "Alexander was bishop of Alexandria from 313 until his death soon after the Council of Nicaea. Before that council met, he had condemned Arius, one of his own priests, for teaching that the Son of God was created. Athanasius was his deacon and his successor.",
+   "checked": [
+    "Wikipedia, Alexander I of Alexandria",
+    "Dictionary of Christian Biography and Literature (Wace), Alexander, of Alexandria"
+   ]
+  },
+  "Alexander of Lycopolis": {
+   "text": "Almost nothing is known about Alexander, who wrote in Egypt around the year 300. A later writer calls him a bishop, but his book argues against the Manichaeans as a philosopher would, and he may not have been a Christian at all.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Alexander of Lycopolis"
+   ]
+  },
+  "Alfred Plummer": {
+   "text": "Alfred Plummer (1841 to 1926) was a Church of England scholar who taught at Oxford and then led University College, Durham, for 28 years. He wrote commentaries on much of the New Testament and studied under Döllinger, whose work he translated.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Plummer, Alfred",
+    "Christian Classics Ethereal Library, author page, Alfred Plummer"
+   ]
+  },
+  "Alphonsus Liguori": {
+   "text": "Alphonsus Liguori (1696 to 1787) was an Italian lawyer who became a priest and then a bishop. He founded the Redemptorists in 1732 to preach to the poor. The Catholic Church counts him among its Doctors, above all for his moral theology.",
+   "checked": [
+    "Wikipedia, Alphonsus Liguori"
+   ]
+  },
+  "Ambrose": {
+   "text": "Ambrose was the governor chosen as bishop of Milan in 374, before he had even been baptised. He stood up to emperors, opposed the Arians, wrote hymns for his people to sing, and helped to bring Augustine to faith.",
+   "checked": [
+    "Wikipedia, Ambrose"
+   ]
+  },
+  "Andrew Harper": {
+   "text": "Andrew Harper (1844 to 1936) was a Scottish-born Presbyterian who spent most of his life in Australia. He taught Hebrew and the Old Testament in Melbourne, and later in Sydney, where he was also principal of St Andrew's College.",
+   "checked": [
+    "Wikipedia, Andrew Harper",
+    "Christian Classics Ethereal Library, author page, Andrew Harper"
+   ]
+  },
+  "Andrew Murray": {
+   "text": "Andrew Murray (1828 to 1917) was a Dutch Reformed minister in South Africa, where he was born. His many short books on prayer, holiness and the Holy Spirit are read far beyond his own church.",
+   "checked": [
+    "Wikipedia, Andrew Murray (minister)"
+   ]
+  },
+  "Anthony Norris Groves": {
+   "text": "Anthony Norris Groves (1795 to 1853) was an English dentist who gave up his practice to be a missionary in Baghdad and then India, with no society to pay him. He was one of the founders of the Brethren movement.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Groves, Anthony Norris"
+   ]
+  },
+  "Aphrahat/Aphraates": {
+   "text": "Aphrahat, known as the Persian Sage, was a Christian writer in the Persian Empire. His Demonstrations are among the oldest Christian works in Syriac that survive, and show the life of a church outside the Roman world.",
+   "checked": [
+    "Wikipedia, Aphrahat"
+   ]
+  },
+  "Archelaus": {
+   "text": "Archelaus is the bishop who debates Manes in this book, not its writer. The debate seems to be fiction, and he may be too. The book dates from the fourth century and is usually credited to Hegemonius.",
+   "checked": [
+    "Dictionary of Christian Biography and Literature, Archelaus",
+    "Wikipedia, Hegemonius"
+   ]
+  },
+  "Aristides the Philosopher": {
+   "text": "Aristides was a philosopher from Athens who became a Christian. His Apology, addressed to a Roman emperor in the second century, is one of the earliest defences of Christianity that survive. It was lost until the nineteenth century.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Aristides, Marcianus",
+    "Dictionary of Christian Biography and Literature (Wace), Aristides, of Athens"
+   ]
+  },
+  "Arnobius": {
+   "text": "Arnobius taught public speaking at Sicca in North Africa around the year 300. He had attacked Christianity before he was converted. He wrote these books to answer the charge that Christians had brought trouble on the world.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Arnobius",
+    "Dictionary of Christian Biography and Literature (Wace), Arnobius"
+   ]
+  },
+  "Athanasius": {
+   "text": "Athanasius (about 297 to 373) was bishop of Alexandria for 45 years and was driven into exile five times. He spent his life defending the teaching of Nicaea that the Son is truly God, of one being with the Father.",
+   "checked": [
+    "Wikipedia, Athanasius of Alexandria"
+   ]
+  },
+  "Athenagoras": {
+   "text": "Athenagoras was a Christian from Athens who wrote in the second century. His Plea asks the emperor Marcus Aurelius to judge Christians by how they live, and answers charges of atheism, cannibalism and incest.",
+   "checked": [
+    "Dictionary of Christian Biography and Literature (Wace), Athenagoras",
+    "A Plea for the Christians"
+   ]
+  },
+  "Augustine of Hippo": {
+   "text": "Augustine (354 to 430) was bishop of Hippo in North Africa. He came to faith in 386 after years of searching, a story told in his Confessions. His writing on grace, sin and the church shaped both Catholic and Protestant teaching.",
+   "checked": [
+    "Wikipedia, Augustine of Hippo"
+   ]
+  },
+  "Augustus Hopkins Strong": {
+   "text": "Augustus Hopkins Strong (1836 to 1921) was an American Baptist who led Rochester Theological Seminary for forty years. His Systematic Theology was widely used to train Baptist ministers.",
+   "checked": [
+    "Wikipedia, Augustus Hopkins Strong",
+    "New Schaff-Herzog Encyclopedia, Strong, Augustus Hopkins"
+   ]
+  },
+  "Barnabas": {
+   "text": "Early writers such as Clement of Alexandria and Origen took this Barnabas for Paul's companion in Acts. Most scholars now think that an unknown Christian teacher wrote it. The letter never names its writer.",
+   "checked": [
+    "Ante-Nicene Fathers, vol. 1, introductory note",
+    "Wikipedia, Epistle of Barnabas",
+    "The Epistle itself"
+   ]
+  },
+  "Barton W. Stone": {
+   "text": "Barton W. Stone (1772 to 1844) was an American Presbyterian minister who helped to lead the Cane Ridge revival of 1801. He gave up every church name but \"Christian\", and his followers later joined with the Disciples of Christ.",
+   "checked": [
+    "Wikipedia, Barton W. Stone",
+    "New Schaff-Herzog Encyclopedia, Stone, Barton Warren"
+   ]
+  },
+  "Basil the Great": {
+   "text": "Basil (about 330 to 379) was bishop of Caesarea in what is now Turkey. He defended the full divinity of the Holy Spirit, set a pattern for monastic life in the East, and built a hospital and homes for the poor.",
+   "checked": [
+    "Wikipedia, Basil of Caesarea"
+   ]
+  },
+  "Bede": {
+   "text": "Bede (about 673 to 735) was a monk at Jarrow in the north of England, where he had lived since childhood. His history of the English church is the main source for its early years, and helped to spread the habit of dating years from Christ's birth.",
+   "checked": [
+    "Wikipedia, Bede",
+    "New Schaff-Herzog Encyclopedia, Bede"
+   ]
+  },
+  "Benedict of Nursia": {
+   "text": "Benedict (about 480 to 547) was an Italian monk who founded the monastery of Monte Cassino. His short, moderate Rule for a shared life of prayer and work became the standard for monks in the West, and is still followed.",
+   "checked": [
+    "Wikipedia, Benedict of Nursia"
+   ]
+  },
+  "Bernard of Clairvaux": {
+   "text": "Bernard (about 1090 to 1153) was the French abbot who made the Cistercian order known across Europe. He advised popes and preached the Second Crusade. Malachy, whose life he wrote, was a friend who died at his abbey.",
+   "checked": [
+    "Wikipedia, Bernard of Clairvaux"
+   ]
+  },
+  "C. J. Ball": {
+   "text": "Charles James Ball (1851 to 1924) was a Church of England clergyman and a scholar of Hebrew and of ancient Assyria. He was chaplain of Lincoln's Inn in London, and later a rector near Oxford.",
+   "checked": [
+    "Wikipedia, C. J. Ball"
+   ]
+  },
+  "Caius": {
+   "text": "Caius was a Christian writer in Rome in the early third century. Only the first of these fragments is firmly his. The piece against Artemon was anonymous when Eusebius quoted it, and his link to the Muratorian list of New Testament books is uncertain.",
+   "checked": [
+    "Ante-Nicene Fathers, vol. 5, introductory notice",
+    "Wikipedia, Caius (presbyter)"
+   ]
+  },
+  "Cambridge Synod": {
+   "text": "This was a meeting of ministers and church members from Massachusetts and the Puritan colonies around it, held at Cambridge, Massachusetts, from 1646 to 1648. Its Platform set out how Congregational churches should govern themselves.",
+   "checked": [
+    "Wikipedia, Cambridge Platform",
+    "Schaff, Creeds of Christendom, vol. 1, on the Congregational creeds"
+   ]
+  },
+  "Catherine of Siena": {
+   "text": "Catherine (1347 to 1380) was an Italian mystic who wrote boldly to popes and rulers. She urged Pope Gregory XI to move back to Rome from Avignon. The Catholic Church counts her among its Doctors.",
+   "checked": [
+    "Wikipedia, Catherine of Siena",
+    "New Schaff-Herzog Encyclopedia, Catharine, Saint, of Sienna"
+   ]
+  },
+  "Charles G. Finney": {
+   "text": "Charles Finney (1792 to 1875) was an American lawyer who became the best-known revival preacher of his time. He later led Oberlin College, which admitted women and Black students, and he refused Communion to slaveholders.",
+   "checked": [
+    "Wikipedia, Charles Grandison Finney",
+    "New Schaff-Herzog Encyclopedia, Finney, Charles Grandison"
+   ]
+  },
+  "Charles Gore": {
+   "text": "Charles Gore (1853 to 1932) was a Church of England bishop, of Worcester, Birmingham and then Oxford. He founded the Community of the Resurrection, and tried to hold the ancient creeds together with modern study of the Bible.",
+   "checked": [
+    "Wikipedia, Charles Gore"
+   ]
+  },
+  "Charles Haddon Spurgeon": {
+   "text": "Charles Spurgeon (1834 to 1892) was an English Baptist known as the Prince of Preachers. He was pastor of one London church for 38 years, preached to thousands each week, and founded an orphanage and a college for pastors.",
+   "checked": [
+    "Wikipedia, Charles Spurgeon",
+    "New Schaff-Herzog Encyclopedia, Spurgeon, Charles Haddon"
+   ]
+  },
+  "Charles Henry Mackintosh": {
+   "text": "Charles Henry Mackintosh (1820 to 1896) was an Irish-born teacher among the Brethren known to readers by his initials, C.H.M. His Notes on the first five books of the Bible carried Brethren teaching to many readers in Britain and America.",
+   "checked": [
+    "Wikipedia, Charles Henry Mackintosh"
+   ]
+  },
+  "Charles Hodge": {
+   "text": "Charles Hodge (1797 to 1878) was an American Presbyterian who taught at Princeton Theological Seminary for more than fifty years. His Systematic Theology became a standard statement of Reformed teaching in America.",
+   "checked": [
+    "Wikipedia, Charles Hodge",
+    "New Schaff-Herzog Encyclopedia, Hodge, Charles"
+   ]
+  },
+  "Charles R. Erdman": {
+   "text": "Charles Erdman (1866 to 1960) was an American Presbyterian pastor who taught at Princeton Theological Seminary for over thirty years. He wrote short commentaries for ordinary readers, and was known for his patience in his church's disputes of the 1920s.",
+   "checked": [
+    "Wikipedia, Charles R. Erdman Sr."
+   ]
+  },
+  "Church of England": {
+   "text": "The Church of England separated from Rome in the sixteenth century, and took its settled form under Elizabeth I. It is the established church of England, and the churches of the Anglican Communion grew from it.",
+   "checked": [
+    "Wikipedia, Church of England"
+   ]
+  },
+  "Church of Ireland": {
+   "text": "The Church of Ireland is the Anglican church in Ireland, and was the state church there until 1871. Its Articles of 1615, probably drafted by James Ussher, were a main source for the Westminster Confession.",
+   "checked": [
+    "Wikipedia, Church of Ireland",
+    "Wikipedia, Irish Articles of Religion"
+   ]
+  },
+  "Clement of Alexandria": {
+   "text": "Clement (about 150 to 215) taught new Christians in Alexandria. He knew Greek books well, and argued that philosophy had prepared the Greeks for Christ in the way that the Law had prepared the Jews.",
+   "checked": [
+    "Wikipedia, Clement of Alexandria"
+   ]
+  },
+  "Clement of Rome": {
+   "text": "Clement led the church in Rome near the end of the first century. The First Epistle, which calls a divided church at Corinth back to order, is the one accepted as his. The Second and the letters on virginity are thought to be by others.",
+   "checked": [
+    "Wikipedia, Clement of Rome",
+    "Dictionary of Christian Biography and Literature (Wace), Clemens Romanus"
+   ]
+  },
+  "Colored Methodist Episcopal Church": {
+   "text": "This American church was formed in 1870 in Jackson, Tennessee, by Black Methodists, most of them freed from slavery only a few years before. They wanted to choose and ordain their own bishops. It has been the Christian Methodist Episcopal Church since 1954.",
+   "checked": [
+    "Wikipedia, Christian Methodist Episcopal Church"
+   ]
+  },
+  "Commodianus": {
+   "text": "Commodianus is the earliest Christian known to have written poetry in Latin. He seems to have lived in North Africa in the third century, though his dates are uncertain. He wrote simple verse for ordinary people.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Commodianus",
+    "Dictionary of Christian Biography and Literature (Wace), Commodianus"
+   ]
+  },
+  "Congregational Churches in England": {
+   "text": "These are churches where each congregation governs itself under Christ. Their leaders, John Owen and Thomas Goodwin among them, met at the Savoy in London in 1658 and adapted the Westminster Confession to say what they believed.",
+   "checked": [
+    "Wikipedia, Savoy Declaration"
+   ]
+  },
+  "Congregational Union of England and Wales": {
+   "text": "The Union was formed in 1831 to link independent Congregational churches without ruling over them. Its Declaration of 1833 described what they commonly believed, but no one had to sign it. Most of its churches joined the United Reformed Church in 1972.",
+   "checked": [
+    "Wikipedia, Congregational Union of England and Wales",
+    "Schaff, Creeds of Christendom, vol. 1, on the Congregational creeds"
+   ]
+  },
+  "Councils": {
+   "text": "Councils are meetings of bishops called to settle questions of faith and order. Seven of those here, from Nicaea in 325 to Nicaea in 787, are the ecumenical councils honoured in both East and West. Most of the others were regional.",
+   "checked": [
+    "The headings in the Nicene and Post-Nicene Fathers, series 2, vol. 14"
+   ]
+  },
+  "Cyprian of Carthage": {
+   "text": "Cyprian (about 210 to 258) was bishop of Carthage in North Africa through plague and persecution. He wrote on the unity of the church, and on how to treat Christians who had given way under threat. He was beheaded for his faith.",
+   "checked": [
+    "Wikipedia, Cyprian"
+   ]
+  },
+  "Cyril of Jerusalem": {
+   "text": "Cyril (about 313 to 386) was bishop of Jerusalem and was sent into exile more than once. His lectures were given to people preparing for baptism, and explain the creed to them line by line.",
+   "checked": [
+    "Wikipedia, Cyril of Jerusalem",
+    "New Schaff-Herzog Encyclopedia, Cyril of Jerusalem"
+   ]
+  },
+  "Dionysius of Rome": {
+   "text": "Dionysius was bishop of Rome from 259 to 268 and put his church back in order after persecution. This letter holds together two truths, that God is one and that Father, Son and Spirit are distinct, about sixty years before Nicaea.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Dionysius",
+    "Dictionary of Christian Biography and Literature (Wace), Dionysius (7), bp. of Rome"
+   ]
+  },
+  "Dionysius the Great": {
+   "text": "Dionysius was bishop of Alexandria from 248 to about 264 and had been a pupil of Origen. His letters describe persecution, and Christians nursing the sick during a plague. Only parts of what he wrote survive.",
+   "checked": [
+    "Wikipedia, Pope Dionysius of Alexandria",
+    "Dictionary of Christian Biography and Literature (Wace), Dionysius (6) of Alexandria"
+   ]
+  },
+  "E.W. Bullinger": {
+   "text": "Ethelbert William Bullinger (1837 to 1913) was a Church of England clergyman best known for the Companion Bible. He divided Bible history into distinct ages more sharply than most who share that approach.",
+   "checked": [
+    "Wikipedia, E. W. Bullinger"
+   ]
+  },
+  "Ephraim the Syrian": {
+   "text": "Ephraim was a deacon, first at Nisibis and then at Edessa, and is the best-known writer of the Syriac church. He taught through hymns, which were sung to spread sound teaching and answer false.",
+   "checked": [
+    "Wikipedia, Ephrem the Syrian",
+    "New Schaff-Herzog Encyclopedia, Ephraem Syrus"
+   ]
+  },
+  "Ernst Wilhelm Hengstenberg": {
+   "text": "Ernst Wilhelm Hengstenberg (1802 to 1869) was a Lutheran professor in Berlin who defended the truth of the Old Testament against the critics of his day. This work traces its prophecies of Christ.",
+   "checked": [
+    "Wikipedia, Ernst Wilhelm Hengstenberg"
+   ]
+  },
+  "Eusebius of Caesarea": {
+   "text": "Eusebius was bishop of Caesarea in Palestine. His Church History runs from the time of Christ to the reign of Constantine. He had defended the Arians before the Council of Nicaea, and his letter here tells his church why he accepted its creed.",
+   "checked": [
+    "Dictionary of Christian Biography and Literature (Wace), Eusebius of Caesarea",
+    "Letter on the Council of Nicaea"
+   ]
+  },
+  "Evangelical Lutheran Synod of Missouri, Ohio, and Other States": {
+   "text": "This American church was founded in Chicago in 1847 by German Lutheran immigrants who held strictly to the Lutheran confessions. C. F. W. Walther was its first president. It is now called the Lutheran Church, Missouri Synod.",
+   "checked": [
+    "Wikipedia, Lutheran Church, Missouri Synod"
+   ]
+  },
+  "F. Bente": {
+   "text": "Friedrich Bente (1858 to 1930) was a German-born pastor and professor of the Missouri Synod. He helped to edit the Concordia Triglotta, which prints the Lutheran confessions in three languages, and wrote these introductions for it.",
+   "checked": [
+    "Project Wittenberg, Friedrich Bente"
+   ]
+  },
+  "F. W. Farrar": {
+   "text": "Frederic William Farrar (1831 to 1903) was a schoolmaster who became Dean of Canterbury. His Life of Christ, written for ordinary readers, was very popular and was put into many languages.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Farrar, Frederic William",
+    "Christian Classics Ethereal Library, author page, Frederic W. Farrar"
+   ]
+  },
+  "G. A. Chadwick": {
+   "text": "George Alexander Chadwick (1840 to 1923) was a Church of Ireland clergyman, Dean of Armagh and then Bishop of Derry and Raphoe for twenty years.",
+   "checked": [
+    "Wikipedia, George Chadwick (bishop)"
+   ]
+  },
+  "G. G. Findlay": {
+   "text": "George Gillanders Findlay (1849 to 1919) was a Welsh-born Methodist who taught the New Testament to men training for the ministry at Headingley College, Leeds. He was best known for his work on the letters of Paul.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Findlay, George Gillanders",
+    "Christian Classics Ethereal Library, author page, G. G. Findlay"
+   ]
+  },
+  "G. T. Stokes": {
+   "text": "George Thomas Stokes (1843 to 1898) was a Church of Ireland clergyman who taught church history at Trinity College, Dublin. He was known for his books on the early Irish church.",
+   "checked": [
+    "Wikipedia, George Thomas Stokes"
+   ]
+  },
+  "General Baptists": {
+   "text": "The General Baptists were among the first English Baptists, and trace back to Thomas Helwys and his church in 1612. They were called General because they held that Christ died for everyone, not only for the elect.",
+   "checked": [
+    "Wikipedia, General Baptists"
+   ]
+  },
+  "Gennadius of Marseilles": {
+   "text": "Gennadius was a priest in Marseilles who died in the 490s. He carried on Jerome's book of short lives of Christian writers for another hundred years.",
+   "checked": [
+    "Dictionary of Christian Biography and Literature (Wace), Gennadius (11) Massiliensis"
+   ]
+  },
+  "George Adam Smith": {
+   "text": "George Adam Smith (1856 to 1942) was a Scottish minister and Old Testament scholar who became principal of Aberdeen University. He travelled widely in Palestine, and his book on its geography brought the land of the Bible to life for many readers.",
+   "checked": [
+    "Wikipedia, George Adam Smith"
+   ]
+  },
+  "George Armstrong": {
+   "text": "George Armstrong (1843 to 1910) was a Scottish surveyor who took part in the Survey of Western Palestine, which mapped the land in the 1870s. He worked for the Palestine Exploration Fund for 38 years.",
+   "checked": [
+    "Wikipedia, George Armstrong (surveyor)"
+   ]
+  },
+  "George Mezger": {
+   "text": "George Mezger (1857 to 1931) was a German-born pastor of the Missouri Synod who taught for 27 years at its seminary in St. Louis. In 1923 he went back to Germany to train pastors for a Lutheran free church.",
+   "checked": [
+    "Concordia Theological Seminary library, a short life of George Mezger"
+   ]
+  },
+  "George Müller": {
+   "text": "George Müller (1805 to 1898) was a German who settled in Bristol and cared for about ten thousand orphans there. He never asked people for money, but prayed for it, and kept this record of what came.",
+   "checked": [
+    "Wikipedia, George Müller"
+   ]
+  },
+  "George Percy Badger": {
+   "text": "George Percy Badger (1815 to 1888) was a Church of England missionary and a scholar of Arabic. He was sent to the Church of the East, in what is now northern Iraq and nearby, and wrote this account of its beliefs and services.",
+   "checked": [
+    "Wikipedia, George Percy Badger"
+   ]
+  },
+  "George Whitefield": {
+   "text": "George Whitefield (1714 to 1770) was a Church of England clergyman whose outdoor preaching drew huge crowds in Britain and America. He worked with John Wesley at first, then fell out with him over predestination, which he upheld. They were later reconciled.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Whitefield, George"
+   ]
+  },
+  "Gregory Nazianzen": {
+   "text": "Gregory (about 329 to 390) was a poet and preacher who was for a short time bishop of Constantinople, and led part of the council held there in 381. His sermons on the Trinity earned him the title \"the Theologian\".",
+   "checked": [
+    "Wikipedia, Gregory of Nazianzus",
+    "Dictionary of Christian Biography and Literature (Wace), Gregorius (14) Nazianzenus"
+   ]
+  },
+  "Gregory Thaumaturgus": {
+   "text": "Gregory (about 210 to 270) was a pupil of Origen who became bishop of his home town, Neocaesarea in what is now Turkey. So many wonders were told of him that he was called Thaumaturgus, \"the wonder-worker\".",
+   "checked": [
+    "Dictionary of Christian Biography and Literature (Wace), Gregorius (3) Thaumaturgus",
+    "New Schaff-Herzog Encyclopedia, Gregory Thaumaturgus"
+   ]
+  },
+  "Gregory of Nyssa": {
+   "text": "Gregory (about 335 to 394) was the younger brother of Basil the Great and bishop of Nyssa in what is now Turkey. He helped to give the teaching on the Trinity its settled form, and attacked slavery outright, which was rare in his day.",
+   "checked": [
+    "Wikipedia, Gregory of Nyssa",
+    "Dictionary of Christian Biography and Literature (Wace), Gregorius (15) Nyssenus"
+   ]
+  },
+  "Gregory the Great, Pope": {
+   "text": "Gregory was a Roman official who became a monk, and was pope from 590 to 604. He fed the poor of Rome and sent the mission that began the conversion of the English. His Pastoral Rule guided bishops for centuries.",
+   "checked": [
+    "Wikipedia, Pope Gregory I",
+    "New Schaff-Herzog Encyclopedia, Gregory I, the Great"
+   ]
+  },
+  "H. U. Sverdrup": {
+   "text": "Harald Ulrik Sverdrup (1813 to 1891) was a Norwegian Lutheran priest who also sat in parliament. His question-and-answer book on Luther's Small Catechism shortened an older one by Erik Pontoppidan.",
+   "checked": [
+    "Wikipedia, Harald Ulrik Sverdrup (politician)"
+   ]
+  },
+  "Handley C. G. Moule": {
+   "text": "Handley Moule (1841 to 1920) was the first principal of Ridley Hall, Cambridge, and then Bishop of Durham. He was an evangelical who joined careful scholarship with warm, practical devotion.",
+   "checked": [
+    "Wikipedia, Handley Moule",
+    "Christian Classics Ethereal Library, author page, Handley C. G. Moule"
+   ]
+  },
+  "Hannah Whitall Smith": {
+   "text": "Hannah Whitall Smith (1832 to 1911) was an American writer raised as a Quaker. She spoke widely on trusting Christ for daily holiness, and her work helped to start the Keswick movement in England.",
+   "checked": [
+    "Wikipedia, Hannah Whitall Smith"
+   ]
+  },
+  "Heinrich Bullinger": {
+   "text": "Heinrich Bullinger (1504 to 1575) led the church in Zurich for over forty years after Zwingli's death. He wrote this confession at first as his own statement of faith, and Reformed churches across Europe took it up.",
+   "checked": [
+    "Wikipedia, Heinrich Bullinger"
+   ]
+  },
+  "Henry Burton": {
+   "text": "Henry Burton (1840 to 1930) was an English Methodist minister who began his ministry in America. He also wrote hymns, among them \"Have you had a kindness shown? Pass it on\".",
+   "checked": [
+    "Hymnary.org, Henry Burton"
+   ]
+  },
+  "Hermas": {
+   "text": "Hermas tells us that he had been a slave in Rome. His book of visions and parables calls Christians who have sinned to turn back while they can. Some early churches read it almost as Scripture.",
+   "checked": [
+    "Wikipedia, The Shepherd of Hermas",
+    "Dictionary of Christian Biography and Literature (Wace), Hermas (2)",
+    "New Schaff-Herzog Encyclopedia, Hermas"
+   ]
+  },
+  "Hilary of Poitiers": {
+   "text": "Hilary was bishop of Poitiers in what is now France, and died around 367. The emperor sent him into exile in the East during the Arian dispute, and he wrote on the Trinity there. He was called the Hammer of the Arians.",
+   "checked": [
+    "Wikipedia, Hilary of Poitiers"
+   ]
+  },
+  "Hippolytus": {
+   "text": "Hippolytus was a learned teacher in Rome who seems to have led a group that broke with its bishops over discipline. He was exiled to Sardinia in 235 and probably died there. Scholars disagree about which of these works are his.",
+   "checked": [
+    "Wikipedia, Hippolytus of Rome"
+   ]
+  },
+  "Horatius Bonar": {
+   "text": "Horatius Bonar (1808 to 1889) was a minister of the Free Church of Scotland, and one of its best-loved hymn writers. He wrote \"I heard the voice of Jesus say\" and more than 140 hymns in all.",
+   "checked": [
+    "Wikipedia, Horatius Bonar"
+   ]
+  },
+  "Ignatius of Antioch": {
+   "text": "Ignatius was bishop of Antioch in the early second century. He wrote seven of these letters under guard, on his way to be killed in Rome. They are among the earliest to describe a church led by one bishop, with presbyters and deacons.",
+   "checked": [
+    "Wikipedia, Ignatius of Antioch",
+    "Dictionary of Christian Biography and Literature (Wace), Ignatius (1), St."
+   ]
+  },
+  "Irenaeus of Lyons": {
+   "text": "Irenaeus came from what is now Turkey, where as a boy he had heard Polycarp, and became bishop of Lyons after the persecution of 177. He answered the Gnostics by appealing to the four Gospels and to what the churches had always taught.",
+   "checked": [
+    "Wikipedia, Irenaeus",
+    "Dictionary of Christian Biography and Literature (Wace), Irenaeus (1), bp. of Lyons"
+   ]
+  },
+  "J. Rawson Lumby": {
+   "text": "Joseph Rawson Lumby (1831 to 1895) was a Church of England clergyman and a professor of divinity at Cambridge. He was also a student of early English, and helped to found the Early English Text Society.",
+   "checked": [
+    "Wikipedia, Joseph Rawson Lumby",
+    "Christian Classics Ethereal Library, author page, J. Rawson Lumby"
+   ]
+  },
+  "James Denney": {
+   "text": "James Denney (1856 to 1917) was a Free Church of Scotland minister who taught at Glasgow. He is best known for The Death of Christ, which argues that Christ died in the place of sinners.",
+   "checked": [
+    "Wikipedia, James Denney"
+   ]
+  },
+  "James Dodds": {
+   "text": "James Dodds (1831 to 1907) was a Church of Scotland minister who served the parish of Corstorphine, near Edinburgh, from 1881 until he died. He wrote this short handbook on the creed to explain, not to argue.",
+   "checked": [
+    "Wikipedia, Corstorphine Old Parish Church",
+    "Exposition of the Apostles' Creed, prefatory note"
+   ]
+  },
+  "Jan Hus": {
+   "text": "Jan Hus (about 1370 to 1415) was a Czech priest who preached reform a century before Luther. He taught that Christ, not the pope, is head of the church. The Council of Constance had him burned as a heretic.",
+   "checked": [
+    "Wikipedia, Jan Hus"
+   ]
+  },
+  "Jerome": {
+   "text": "Jerome (about 345 to 420) was a priest and scholar who ended his days in a monastery at Bethlehem. He translated most of the Bible into Latin from its original languages. The result, the Vulgate, was the Bible of the Western church for a thousand years.",
+   "checked": [
+    "Wikipedia, Jerome"
+   ]
+  },
+  "Jesse Lyman Hurlbut": {
+   "text": "Jesse Lyman Hurlbut (1843 to 1930) was an American Methodist minister who spent many years building up Sunday schools. Among his many books was a Story of the Bible for children.",
+   "checked": [
+    "Wikipedia, Jesse Lyman Hurlbut",
+    "New Schaff-Herzog Encyclopedia, Hurlbut, Jesse Lyman"
+   ]
+  },
+  "Johann Arndt": {
+   "text": "Johann Arndt (1555 to 1621) was a German Lutheran pastor who feared that people argued about doctrine without living by it. True Christianity, on the new life in Christ, was widely read and helped to prepare the way for Pietism.",
+   "checked": [
+    "Wikipedia, Johann Arndt",
+    "New Schaff-Herzog Encyclopedia, Arndt, Johann"
+   ]
+  },
+  "Johann Joseph Ignaz von Döllinger": {
+   "text": "Döllinger (1799 to 1890) was a Catholic priest and historian in Munich who rejected the First Vatican Council's definition of papal infallibility, and was excommunicated in 1871. These letters came out during the council under the pen name Quirinus. He was the main contributor, working from reports sent from Rome.",
+   "checked": [
+    "Journal of Ecclesiastical History, Lord Acton and the First Vatican Council",
+    "Schaff, Creeds of Christendom, vol. 1",
+    "Wikipedia, Ignaz von Döllinger",
+    "Pastor Aeternus, chapter 4 (vatican.va)"
+   ]
+  },
+  "John Amos Comenius": {
+   "text": "John Amos Comenius (1592 to 1670) was a Czech pastor and the last bishop of the old Unity of the Brethren, driven from his homeland for his faith. He is often called the father of modern education.",
+   "checked": [
+    "Wikipedia, John Amos Comenius"
+   ]
+  },
+  "John Brownlie": {
+   "text": "John Brownlie was a Scottish minister, and the English of these hymns is his. Some translate a Greek hymn closely, some are pieced together from several, and others are verses that the Greek suggested to him.",
+   "checked": [
+    "His introduction to Hymns from the Morningland (Project Gutenberg 29480)",
+    "His preface to Hymns from the Greek Office Books (Project Gutenberg 31157)",
+    "Wikipedia, John Brownlie (hymnist)"
+   ]
+  },
+  "John Bunyan": {
+   "text": "John Bunyan (1628 to 1688) was a tinker and Baptist preacher from Bedford with little schooling. He spent about twelve years in prison for preaching without permission, and began The Pilgrim's Progress there.",
+   "checked": [
+    "Wikipedia, John Bunyan",
+    "New Schaff-Herzog Encyclopedia, Bunyan, John"
+   ]
+  },
+  "John Calvin": {
+   "text": "John Calvin (1509 to 1564) was a Frenchman, trained as a lawyer, who became the leading reformer of Geneva. His Institutes set out the teaching of the Reformation in order, and with his commentaries did much to shape the Reformed churches.",
+   "checked": [
+    "Wikipedia, John Calvin"
+   ]
+  },
+  "John Cassian": {
+   "text": "John Cassian lived among the monks of the Egyptian desert, then founded monasteries near Marseilles. His Conferences passed on what the desert elders had taught him, and Benedict told his own monks to read them.",
+   "checked": [
+    "Wikipedia, John Cassian",
+    "New Schaff-Herzog Encyclopedia, Cassianus, Johannes"
+   ]
+  },
+  "John Charles Ryle": {
+   "text": "J. C. Ryle (1816 to 1900) was the first Church of England bishop of Liverpool. He was an evangelical who wrote short, direct books and tracts for ordinary people.",
+   "checked": [
+    "Wikipedia, J. C. Ryle",
+    "New Schaff-Herzog Encyclopedia, Ryle, John Charles"
+   ]
+  },
+  "John Chrysostom": {
+   "text": "John (about 347 to 407) was the greatest preacher of the Greek church, and Chrysostom means \"golden mouth\". As bishop of Constantinople he spoke bluntly about the rich and the court, and he died in exile, while being moved to a more distant place.",
+   "checked": [
+    "Wikipedia, John Chrysostom",
+    "Dictionary of Christian Biography and Literature (Wace), Chrysostom, John"
+   ]
+  },
+  "John Flavel": {
+   "text": "John Flavel (about 1630 to 1691) was a Puritan minister in the port of Dartmouth. When the law put him out of his church in 1662 he went on preaching in secret. He is known for warm, practical books about Christ and the heart.",
+   "checked": [
+    "Wikipedia, John Flavel",
+    "New Schaff-Herzog Encyclopedia, Flavel, John"
+   ]
+  },
+  "John Gill": {
+   "text": "John Gill (1697 to 1771) was pastor of one Baptist church in London for over fifty years. He was a scholar of Hebrew, wrote on every book of the Bible, and was a firm defender of Calvinism.",
+   "checked": [
+    "Wikipedia, John Gill (theologian)",
+    "New Schaff-Herzog Encyclopedia, Gill, John"
+   ]
+  },
+  "John Henry Newman": {
+   "text": "John Henry Newman (1801 to 1890) led the Oxford Movement, which wanted the Church of England to recover its Catholic heritage. He became a Roman Catholic in 1845 and later a cardinal, and was declared a saint in 2019.",
+   "checked": [
+    "Wikipedia, John Henry Newman"
+   ]
+  },
+  "John Jewel": {
+   "text": "John Jewel (1522 to 1571) was Bishop of Salisbury under Elizabeth I. His Apology, published in Latin in 1562, defends the Church of England against Rome, and argues its case from the Bible and the early Fathers.",
+   "checked": [
+    "Wikipedia, John Jewel",
+    "New Schaff-Herzog Encyclopedia, Jewel, John"
+   ]
+  },
+  "John Knox": {
+   "text": "John Knox (about 1514 to 1572) led the Reformation in Scotland, after a time as a prisoner in the French galleys and as a pastor in Geneva. He helped to write the Scots Confession, and shaped the Church of Scotland.",
+   "checked": [
+    "Wikipedia, John Knox"
+   ]
+  },
+  "John Monro Gibson": {
+   "text": "John Monro Gibson (1838 to 1921) was a Scottish-born Presbyterian minister who served churches in Montreal and Chicago, and then St John's Wood in London.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Gibson, John Monro",
+    "Christian Classics Ethereal Library, author page, John Monro Gibson"
+   ]
+  },
+  "John Nelson Darby": {
+   "text": "John Nelson Darby (1800 to 1882) left his post as a Church of Ireland curate and became the leading teacher of the Plymouth Brethren. His view of prophecy, called dispensationalism, spread widely in America.",
+   "checked": [
+    "Wikipedia, John Nelson Darby",
+    "New Schaff-Herzog Encyclopedia, Darby, John Nelson"
+   ]
+  },
+  "John Newton": {
+   "text": "John Newton (1725 to 1807) was a slave trader who became a Church of England clergyman and wrote \"Amazing Grace\". He later spoke out against the trade, and lived to see Britain abolish it.",
+   "checked": [
+    "Wikipedia, John Newton",
+    "New Schaff-Herzog Encyclopedia, Newton, John"
+   ]
+  },
+  "John Newton Brown": {
+   "text": "John Newton Brown (1803 to 1868) was an American Baptist minister and editor. He helped to write this confession for the Baptists of New Hampshire around 1833, and later revised it. It was widely accepted by Baptists in the northern states.",
+   "checked": [
+    "Wikipedia, John Newton Brown"
+   ]
+  },
+  "John Owen": {
+   "text": "John Owen (1616 to 1683) was an English Puritan, a chaplain to Oliver Cromwell and vice-chancellor of Oxford from 1652 to 1657. He wrote at length on the death of Christ, the struggle against sin and the work of the Holy Spirit.",
+   "checked": [
+    "Wikipedia, John Owen (theologian)",
+    "New Schaff-Herzog Encyclopedia, Owen, John"
+   ]
+  },
+  "John Skinner": {
+   "text": "John Skinner (1851 to 1925) was a Scottish Old Testament scholar and the principal of Westminster College, Cambridge. His commentary on Genesis was a standard work for many years.",
+   "checked": [
+    "Christian Classics Ethereal Library, author page, John Skinner",
+    "Wikitia, John Skinner (professor)"
+   ]
+  },
+  "John Wesley": {
+   "text": "John Wesley (1703 to 1791) was a Church of England priest who founded Methodism. Barred from many pulpits, he preached outdoors and gathered his hearers into societies, but always held that he belonged to the Church of England.",
+   "checked": [
+    "Wikipedia, John Wesley"
+   ]
+  },
+  "John of Damascus": {
+   "text": "John of Damascus came from a family that served the Muslim rulers of Damascus, and tradition says he did too before he became a monk near Jerusalem. He died around 750. He defended the use of icons, and his Exposition drew the teaching of the Greek Fathers together.",
+   "checked": [
+    "Wikipedia, John of Damascus",
+    "New Schaff-Herzog Encyclopedia, John of Damascus"
+   ]
+  },
+  "Jonathan Edwards": {
+   "text": "Jonathan Edwards (1703 to 1758) was a pastor in Massachusetts and is often called America's greatest theologian. He led, defended and closely studied the revivals of his day, asking how to tell true faith from mere feeling.",
+   "checked": [
+    "Wikipedia, Jonathan Edwards (theologian)",
+    "New Schaff-Herzog Encyclopedia, Edwards, Jonathan (the elder)"
+   ]
+  },
+  "Joseph Barber Lightfoot": {
+   "text": "Joseph Barber Lightfoot (1828 to 1889) was a Cambridge professor who became Bishop of Durham. His careful study of the earliest Christian writers helped to show that seven letters of Ignatius are genuine.",
+   "checked": [
+    "Wikipedia, J. B. Lightfoot",
+    "New Schaff-Herzog Encyclopedia, Lightfoot, Joseph Barber"
+   ]
+  },
+  "Joseph Stump": {
+   "text": "Joseph Stump (1866 to 1935) was an American Lutheran who taught in Chicago and later led Northwestern Lutheran Theological Seminary. He wrote plain handbooks for students, pastors and congregations.",
+   "checked": [
+    "Lutheran Library, Joseph Stump"
+   ]
+  },
+  "Julius Africanus": {
+   "text": "Julius Africanus was a Christian scholar of the early third century. He wrote the first Christian history of the world, now mostly lost. His letter to Aristides explains why Matthew and Luke give Jesus different ancestors.",
+   "checked": [
+    "Wikipedia, Sextus Julius Africanus",
+    "Dictionary of Christian Biography and Literature (Wace), Africanus, Julius"
+   ]
+  },
+  "Justin Martyr": {
+   "text": "Justin (about 100 to 165) was born in Palestine and tried several schools of philosophy before he became a Christian. He taught in Rome, wrote to the emperor in defence of the faith, and was beheaded for it.",
+   "checked": [
+    "Wikipedia, Justin Martyr",
+    "Dictionary of Christian Biography and Literature (Wace), Justinus (2) Martyr, St."
+   ]
+  },
+  "Lactantius": {
+   "text": "Lactantius (about 250 to 325) was a teacher of public speaking who became tutor to Constantine's son Crispus. He explained Christianity to educated Romans in such good Latin that he was later called the Christian Cicero.",
+   "checked": [
+    "Wikipedia, Lactantius",
+    "Dictionary of Christian Biography and Literature (Wace), Lactantius (1)"
+   ]
+  },
+  "Lancelot C. L. Brenton": {
+   "text": "Sir Lancelot Brenton (1807 to 1862) was an English baronet who left the Church of England for an independent chapel. In 1844 he published this translation of the Septuagint, the Greek Old Testament, and it has been reprinted ever since.",
+   "checked": [
+    "Wikipedia, Lancelot Charles Lee Brenton"
+   ]
+  },
+  "Leo the Great, Pope": {
+   "text": "Leo was pope from 440 to 461. His letter on Christ as one person, both fully God and fully man, was accepted at the Council of Chalcedon in 451. The next year he was one of the envoys who met Attila the Hun in northern Italy, and Attila withdrew.",
+   "checked": [
+    "Wikipedia, Pope Leo I",
+    "New Schaff-Herzog Encyclopedia, Leo I"
+   ]
+  },
+  "Liturgies": {
+   "text": "These are orders of service for the Lord's Supper from Jerusalem, Alexandria and the Church of the East. The names of James, Mark and the Apostles on them are traditional, and the texts we have are later. Forms of them are still in use.",
+   "checked": [
+    "Wikipedia, Liturgy of Saint James",
+    "Wikipedia, Liturgy of Addai and Mari",
+    "Dictionary of Christian Biography and Literature (Wace), Cyrillus of Alexandria, on the Liturgy of St. Mark"
+   ]
+  },
+  "Malchion": {
+   "text": "Malchion was a priest of Antioch who also led a school of public speaking. He questioned his own bishop, Paul of Samosata, in public about the nature of Christ, and a council then removed Paul for false teaching. Malchion wrote the letter that told the other churches.",
+   "checked": [
+    "Dictionary of Christian Biography and Literature (Wace), Malchion"
+   ]
+  },
+  "Mar Jacob": {
+   "text": "This is Jacob of Serugh, a Syriac poet and preacher who became a bishop in 519, two years before he died. \"Mar\" is a title of honour, not part of his name.",
+   "checked": [
+    "Ante-Nicene Fathers, vol. 8, footnote to the Homily on Habib the Martyr",
+    "Wikipedia, Jacob of Serugh"
+   ]
+  },
+  "Marcus Dods": {
+   "text": "Marcus Dods (1834 to 1909) was a Free Church of Scotland minister who taught the New Testament in Edinburgh and became principal of New College. He was charged over his views on the inspiration of the Bible, but his church dropped the case.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Dods, Marcus",
+    "Christian Classics Ethereal Library, author page, Marcus Dods"
+   ]
+  },
+  "Martin Luther": {
+   "text": "Martin Luther (1483 to 1546) was a German friar and professor whose Ninety-five Theses of 1517 set off the Reformation. He taught that sinners are put right with God by faith alone, and put the Bible into everyday German.",
+   "checked": [
+    "Wikipedia, Martin Luther"
+   ]
+  },
+  "Mathetes": {
+   "text": "Nobody knows who wrote the Epistle to Diognetus. Mathetes is only Greek for \"disciple\", from a line in chapter 11 where the writer claims to be a disciple of the Apostles. That chapter may be by someone else.",
+   "checked": [
+    "Schaff, History of the Christian Church, vol. 2, section 170",
+    "The Catholic Encyclopedia, Epistle to Diognetus",
+    "The Epistle itself, chapter 11"
+   ]
+  },
+  "Matthew Henry": {
+   "text": "Matthew Henry (1662 to 1714) was a Presbyterian minister in Chester, outside the established church. His commentary on the whole Bible, written for use at home, was prized by George Whitefield and Charles Spurgeon. Other ministers finished it from Romans on.",
+   "checked": [
+    "Wikipedia, Matthew Henry",
+    "New Schaff-Herzog Encyclopedia, Henry, Matthew"
+   ]
+  },
+  "Menno Simons": {
+   "text": "Menno Simons (about 1496 to 1561) was a Dutch priest who joined the Anabaptists in 1536. He gathered and taught those who held to believers' baptism and refused to use the sword, and the Mennonites are named after him.",
+   "checked": [
+    "Wikipedia, Menno Simons"
+   ]
+  },
+  "Methodius": {
+   "text": "Methodius was a bishop in what is now southern Turkey, and is said to have died as a martyr around 311. He was the first to write at length against Origen, whom he answered on the resurrection of the body.",
+   "checked": [
+    "Wikipedia, Methodius of Olympus",
+    "Dictionary of Christian Biography and Literature (Wace), Methodius"
+   ]
+  },
+  "Minucius Felix": {
+   "text": "Minucius Felix was a lawyer in Rome in the second or third century. His one book is a friendly debate between a pagan and a Christian by the sea, and is among the earliest defences of the faith in Latin.",
+   "checked": [
+    "Wikipedia, Marcus Minucius Felix",
+    "Dictionary of Christian Biography and Literature (Wace), Minucius Felix, Marcus"
+   ]
+  },
+  "Moses of Chorene": {
+   "text": "Moses is known as the father of Armenian history. He says that he was a pupil of Mesrop, who gave Armenian its alphabet, but some scholars think that the book was written a few centuries later.",
+   "checked": [
+    "Wikipedia, Movses Khorenatsi"
+   ]
+  },
+  "National Council of the Congregational Churches": {
+   "text": "This body brought the Congregational churches of the United States together, though each church still governed itself. It first met at Oberlin, Ohio, in 1871, and made this declaration there.",
+   "checked": [
+    "Schaff, Creeds of Christendom, vol. 1, on the Congregational creeds",
+    "Wikipedia, National Council of the Congregational Churches of the United States"
+   ]
+  },
+  "Noah Webster": {
+   "text": "Noah Webster (1758 to 1843) was the American who wrote the first great dictionary of American English. In 1833 he published the King James Bible with outdated words replaced and its grammar corrected.",
+   "checked": [
+    "Wikipedia, Noah Webster"
+   ]
+  },
+  "Novatian": {
+   "text": "Novatian was a priest in Rome, and the first there known to write theology in Latin. In 251 he became a rival bishop, because he would not take back Christians who had denied the faith. Only a few of his books survive.",
+   "checked": [
+    "Wikipedia, Novatian",
+    "Dictionary of Christian Biography and Literature (Wace), Novatianus and Novatianism"
+   ]
+  },
+  "Origen": {
+   "text": "Origen (about 185 to 253) taught in Alexandria and Caesarea, and wrote and preached on most of the Bible. He was imprisoned and tortured for his faith, and died not long after his release. Some of his ideas were later condemned.",
+   "checked": [
+    "Wikipedia, Origen"
+   ]
+  },
+  "Orthodox Eastern Church": {
+   "text": "This is the family of churches, Greek, Russian and others, that hold to the seven ecumenical councils and are not under the pope. The Book of Needs is a priest's book for baptisms, weddings, burials and visits to the sick.",
+   "checked": [
+    "Wikipedia, Euchologion",
+    "The Book of Needs, contents"
+   ]
+  },
+  "Pamphilus": {
+   "text": "Pamphilus kept a school and library at Caesarea, taught Eusebius, and was beheaded in 309. This outline of Acts was also published under the name of Euthalius, so it may not be his.",
+   "checked": [
+    "The Catholic Encyclopedia, Eusebius of Caesarea",
+    "Ante-Nicene Fathers, vol. 6, footnote 1352"
+   ]
+  },
+  "Papias": {
+   "text": "Papias was bishop of Hierapolis, in what is now Turkey, in the early second century. He collected what people remembered hearing from the Apostles. Only fragments are left, but they hold the oldest account of how Matthew and Mark were written.",
+   "checked": [
+    "Wikipedia, Papias of Hierapolis",
+    "Dictionary of Christian Biography and Literature (Wace), Papias (1)"
+   ]
+  },
+  "Peter of Alexandria": {
+   "text": "Peter was bishop of Alexandria from about 300, and was beheaded in 311 in the last great persecution. His Canonical Epistle sets out, with some mercy, how Christians who had given way might return to the church.",
+   "checked": [
+    "Wikipedia, Peter I of Alexandria",
+    "New Schaff-Herzog Encyclopedia, Peter of Alexandria"
+   ]
+  },
+  "Philaret (Drozdov) of Moscow": {
+   "text": "Philaret (1782 to 1867) was the leading bishop of Moscow for over forty years. His catechism became the standard one of the Russian church, and he worked to have the Bible translated into everyday Russian.",
+   "checked": [
+    "Wikipedia, Philaret Drozdov",
+    "New Schaff-Herzog Encyclopedia, Philaret"
+   ]
+  },
+  "Polycarp": {
+   "text": "Polycarp was bishop of Smyrna, in what is now Turkey, and is said to have known the Apostle John. He was burned to death around 155, when he was at least 86, for refusing to deny Christ. The account of his death was written by his church.",
+   "checked": [
+    "Wikipedia, Polycarp",
+    "New Schaff-Herzog Encyclopedia, Polycarp",
+    "The Martyrdom of Polycarp"
+   ]
+  },
+  "Pope Leo XIII": {
+   "text": "Leo XIII (1810 to 1903) was pope from 1878. His letter Rerum Novarum, on the rights of workers and owners, began modern Catholic social teaching. He also revived the study of Thomas Aquinas.",
+   "checked": [
+    "Wikipedia, Pope Leo XIII"
+   ]
+  },
+  "R. F. Horton": {
+   "text": "Robert Forman Horton (1855 to 1934) was a Congregational minister who served one church in Hampstead, London, for about fifty years. He was among the first from outside the Church of England to teach at an Oxford college.",
+   "checked": [
+    "Wikipedia, Robert Forman Horton",
+    "Christian Classics Ethereal Library, author page, Robert Horton"
+   ]
+  },
+  "Richard Baxter": {
+   "text": "Richard Baxter (1615 to 1691) was a Puritan pastor whose work changed the town of Kidderminster. He sought peace between the church parties of his day, but was put out of the Church of England in 1662. He wrote more than a hundred books.",
+   "checked": [
+    "Wikipedia, Richard Baxter",
+    "New Schaff-Herzog Encyclopedia, Baxter, Richard"
+   ]
+  },
+  "Richard Challoner": {
+   "text": "Richard Challoner (1691 to 1781) led the Catholics of London as a bishop, at a time when priests could still be sent to prison for life. He revised the Douay-Rheims Bible, whose English had become hard to follow.",
+   "checked": [
+    "Wikipedia, Richard Challoner",
+    "New Schaff-Herzog Encyclopedia, Challoner, Richard"
+   ]
+  },
+  "Richard Watson": {
+   "text": "Richard Watson (1781 to 1833) was an English Methodist minister who was the first to set out Methodist theology as a system. He was also a secretary of the Methodist missionary society, and an opponent of slavery.",
+   "checked": [
+    "Wikipedia, Richard Watson (Methodist)"
+   ]
+  },
+  "Robert A. Watson": {
+   "text": "Robert Alexander Watson (1845 to 1921) was a minister who wrote three volumes of The Expositor's Bible, on Judges and Ruth, Job, and Numbers. Little else about him is easy to find.",
+   "checked": [
+    "Christian Classics Ethereal Library, author page, Robert A. Watson",
+    "The Online Books Page, Robert A. Watson"
+   ]
+  },
+  "Robert Rainy": {
+   "text": "Robert Rainy (1826 to 1906) was principal of New College, Edinburgh, and the leading figure in the Free Church of Scotland. He guided it into union with the United Presbyterians in 1900.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Rainy, Robert"
+   ]
+  },
+  "Robert Young": {
+   "text": "Robert Young (1822 to 1888) was a Scottish printer and bookseller who taught himself Hebrew and other ancient languages. He made this very literal translation of the Bible, and a concordance that is still in print.",
+   "checked": [
+    "Wikipedia, Robert Young (biblical scholar)"
+   ]
+  },
+  "Rufinus": {
+   "text": "Rufinus (about 345 to 411) was an Italian monk who put Greek Christian books, above all those of Origen, into Latin. Some survive only in his versions. It led to a bitter public quarrel with his old friend Jerome.",
+   "checked": [
+    "Wikipedia, Rufinus of Aquileia",
+    "Dictionary of Christian Biography and Literature (Wace), Rufinus (3), Tyrannius"
+   ]
+  },
+  "S. H. Kellogg": {
+   "text": "Samuel Henry Kellogg (1839 to 1899) was an American Presbyterian missionary in India. He wrote a grammar of Hindi that was set for government examinations. His last task in India, where he died, was to lead a new translation of the Old Testament into Hindi.",
+   "checked": [
+    "Wikipedia, Samuel H. Kellogg"
+   ]
+  },
+  "Samuel Cox": {
+   "text": "Samuel Cox (1826 to 1893) was an English Baptist minister in Nottingham. He founded The Expositor, a magazine of Bible study, and edited it for its first ten years.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Cox, Samuel"
+   ]
+  },
+  "Socrates Scholasticus": {
+   "text": "Socrates was a layman of Constantinople who carried on the church history of Eusebius from 305 to 439. He gives a balanced account, and is often generous to people he disagreed with.",
+   "checked": [
+    "Wikipedia, Socrates of Constantinople",
+    "Dictionary of Christian Biography and Literature (Wace), Socrates (2)",
+    "New Schaff-Herzog Encyclopedia, Socrates"
+   ]
+  },
+  "Sozomen": {
+   "text": "Sozomen was a lawyer in Constantinople who came from near Gaza. His history covers much the same years as that of Socrates, and he used it as a source, but he tells far more about the lives of monks.",
+   "checked": [
+    "Wikipedia, Sozomen",
+    "Dictionary of Christian Biography and Literature (Wace), Sozomen"
+   ]
+  },
+  "Stephen Charnock": {
+   "text": "Stephen Charnock (1628 to 1680) was an English Puritan who shared a London church with Thomas Watson. He is best known for his long book on the existence and attributes of God, published after his death.",
+   "checked": [
+    "Wikipedia, Stephen Charnock",
+    "New Schaff-Herzog Encyclopedia, Charnock, Stephen"
+   ]
+  },
+  "Sulpitius Severus": {
+   "text": "Sulpitius Severus was a lawyer from what is now southern France who gave up his wealth for a simple Christian life. He knew Martin of Tours, and his life of Martin was one of the most popular books of the Middle Ages.",
+   "checked": [
+    "Wikipedia, Sulpicius Severus"
+   ]
+  },
+  "Synod of Jerusalem": {
+   "text": "This was a council of Eastern Orthodox bishops called by Dositheus, Patriarch of Jerusalem, in 1672. Its confession answers Calvinist teaching that had been put out in the name of an earlier patriarch, Cyril Lucaris.",
+   "checked": [
+    "Wikipedia, Synod of Jerusalem (1672)",
+    "New Schaff-Herzog Encyclopedia, Jerusalem, Synod of, 1672"
+   ]
+  },
+  "Tatian": {
+   "text": "Tatian came from Assyria and was a pupil of Justin Martyr in Rome. He wove the four Gospels into one story, the Diatessaron, which Syriac churches read for centuries. He was later accused of joining a very strict sect.",
+   "checked": [
+    "Wikipedia, Tatian",
+    "Dictionary of Christian Biography and Literature (Wace), Tatianus (1)"
+   ]
+  },
+  "Teresa of Ávila": {
+   "text": "Teresa (1515 to 1582) was a Spanish nun who reformed the Carmelite order and founded many convents. She wrote about prayer from her own experience, and in 1970 was one of the first two women named a Doctor of the Church.",
+   "checked": [
+    "Wikipedia, Teresa of Ávila",
+    "New Schaff-Herzog Encyclopedia, Theresa, Saint"
+   ]
+  },
+  "Tertullian": {
+   "text": "Tertullian (about 155 to 220) of Carthage was the first major Christian writer in Latin, and the first known to use the Latin word for Trinity. He was sharp and strict, and later favoured the Montanists, a movement that relied on new prophecy.",
+   "checked": [
+    "Wikipedia, Tertullian",
+    "Dictionary of Christian Biography and Literature (Wace), Tertullianus (1)"
+   ]
+  },
+  "Theodoret": {
+   "text": "Theodoret (about 393 to 458) was bishop of Cyrrhus in Syria. He opposed Cyril of Alexandria in the dispute over Christ's two natures, was restored at the Council of Chalcedon, and had some of his writings condemned a century after he died.",
+   "checked": [
+    "Wikipedia, Theodoret",
+    "New Schaff-Herzog Encyclopedia, Theodoret",
+    "Dictionary of Christian Biography and Literature (Wace), Theodoretus (2)"
+   ]
+  },
+  "Theophilus": {
+   "text": "Theophilus was bishop of Antioch in the later second century. He wrote these books to persuade a pagan friend, Autolycus. They hold the earliest known use of the word \"Trinity\" by a Christian writer.",
+   "checked": [
+    "Wikipedia, Theophilus of Antioch"
+   ]
+  },
+  "Thieleman J. van Braght": {
+   "text": "Thieleman van Braght (1625 to 1664) was a Dutch Anabaptist minister. He gathered stories of Christians killed for believers' baptism and for refusing to fight, and the book is still treasured by the Amish and Mennonites.",
+   "checked": [
+    "Wikipedia, Thieleman J. van Braght"
+   ]
+  },
+  "Third Plenary Council of Baltimore": {
+   "text": "This was a meeting of the Catholic bishops of the United States in 1884. They ordered a single catechism for the country, and it was used in Catholic schools until the 1960s.",
+   "checked": [
+    "Wikipedia, Baltimore Catechism",
+    "Wikipedia, Plenary Councils of Baltimore"
+   ]
+  },
+  "Thomas Aquinas": {
+   "text": "Thomas Aquinas (about 1225 to 1274) was an Italian Dominican friar who used the philosophy of Aristotle to explain the Christian faith. His Summa, which he left unfinished, is at the heart of Catholic theology.",
+   "checked": [
+    "Wikipedia, Thomas Aquinas"
+   ]
+  },
+  "Thomas Boston": {
+   "text": "Thomas Boston (1676 to 1732) was a Church of Scotland minister in the small country parish of Ettrick. He defended the free offer of the gospel to everyone, in what is called the Marrow Controversy.",
+   "checked": [
+    "Wikipedia, Thomas Boston",
+    "New Schaff-Herzog Encyclopedia, Boston, Thomas"
+   ]
+  },
+  "Thomas Campbell": {
+   "text": "Thomas Campbell (1763 to 1854) was an Irish-born minister who wanted Christians to unite on the Bible alone. This address of 1809 set out his plea, and he and his son Alexander became founders of the Disciples of Christ.",
+   "checked": [
+    "Wikipedia, Thomas Campbell (minister)"
+   ]
+  },
+  "Thomas Charles Edwards": {
+   "text": "Thomas Charles Edwards (1837 to 1900) was a minister of the Presbyterian Church of Wales, and the first principal of the university college at Aberystwyth.",
+   "checked": [
+    "Wikipedia, Thomas Charles Edwards",
+    "Christian Classics Ethereal Library, author page, Thomas Charles Edwards"
+   ]
+  },
+  "Thomas Cogswell Upham": {
+   "text": "Upham (1799 to 1872) was an American philosophy professor who wrote about holiness. Fénelon wrote the Maxims of the Saints, and this is Upham's version for Protestant readers. He says he left out passages that were \"exclusively Roman Catholic\".",
+   "checked": [
+    "Upham's own note, at the end of CCEL's copy",
+    "Wikipedia, Thomas Cogswell Upham"
+   ]
+  },
+  "Thomas L. Kinkead": {
+   "text": "Thomas Kinkead was an American Catholic priest. He wrote this explanation of the Baltimore Catechism in 1891 to help Sunday school teachers who found it hard to explain what they taught.",
+   "checked": [
+    "An Explanation of the Baltimore Catechism, title page and preface"
+   ]
+  },
+  "Thomas Manton": {
+   "text": "Thomas Manton (1620 to 1677) was a Puritan minister in London and a clerk of the Westminster Assembly. He lost his church in 1662 for refusing to conform. He was a popular preacher, and his sermons fill most of his collected works.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Manton, Thomas",
+    "Christian Classics Ethereal Library, author page, Thomas Manton"
+   ]
+  },
+  "Thomas Ridgley": {
+   "text": "Thomas Ridgley (about 1667 to 1734) was a minister and tutor among the Independents in London. His Body of Divinity explains the Westminster Larger Catechism question by question.",
+   "checked": [
+    "Wikipedia, Thomas Ridgley"
+   ]
+  },
+  "Thomas Watson": {
+   "text": "Thomas Watson (about 1620 to 1686) was a Puritan minister in London, put out of his church in 1662. He was a popular preacher, and his Body of Divinity, a set of sermons on the Shorter Catechism, came out after he died.",
+   "checked": [
+    "Wikipedia, Thomas Watson (Puritan)",
+    "New Schaff-Herzog Encyclopedia, Watson, Thomas"
+   ]
+  },
+  "Thomas à Kempis": {
+   "text": "Thomas à Kempis (about 1380 to 1471) was a German-born priest who lived most of his long life in a monastery in the Netherlands, copying books and writing. The Imitation of Christ is one of the best-known Christian books of devotion ever written.",
+   "checked": [
+    "Wikipedia, Thomas à Kempis"
+   ]
+  },
+  "Thérèse of Lisieux": {
+   "text": "Thérèse (1873 to 1897) was a French nun who entered a Carmelite convent at 15 and died of tuberculosis at 24. Her \"little way\" of doing small things with great love has made her one of the best-loved Catholic saints.",
+   "checked": [
+    "Wikipedia, Thérèse of Lisieux"
+   ]
+  },
+  "Venantius": {
+   "text": "Venantius Fortunatus (about 530 to 600) was an Italian-born poet who became bishop of Poitiers in what is now France. His hymns on the cross, \"Vexilla Regis\" and \"Pange lingua\", are still sung in Holy Week.",
+   "checked": [
+    "Wikipedia, Venantius Fortunatus",
+    "Dictionary of Christian Biography and Literature (Wace), Fortunatus (17)"
+   ]
+  },
+  "Victorinus": {
+   "text": "Victorinus was bishop of Pettau, now Ptuj in Slovenia, and was killed for his faith around 304. He was the first to write commentaries on the Bible in Latin, and his is the oldest on Revelation that survives.",
+   "checked": [
+    "Wikipedia, Victorinus of Pettau",
+    "Dictionary of Christian Biography and Literature (Wace), Victorinus (4), St."
+   ]
+  },
+  "Vincent of Lérins": {
+   "text": "Vincent was a monk on the island of Lérins, off the south coast of France. He is remembered for his test of true teaching, that it is what has been believed \"everywhere, always, by all\".",
+   "checked": [
+    "Wikipedia, Vincent of Lérins",
+    "New Schaff-Herzog Encyclopedia, Vincent of Lerins"
+   ]
+  },
+  "W. G. Blaikie": {
+   "text": "William Garden Blaikie (1820 to 1899) was a Free Church of Scotland minister and professor in Edinburgh. He worked for better housing for the poor, and wrote a well-known life of David Livingstone.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Blaikie, William Garden",
+    "Christian Classics Ethereal Library, author page, W. G. Blaikie"
+   ]
+  },
+  "W. H. Bennett": {
+   "text": "William Henry Bennett (1855 to 1920) was an English Congregationalist who taught the Old Testament at two London colleges, Hackney and New College.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Bennett, William Henry",
+    "Christian Classics Ethereal Library, author page, William Henry Bennett"
+   ]
+  },
+  "Walter F. Adeney": {
+   "text": "Walter Frederic Adeney (1849 to 1920) was an English Congregational minister who became principal of Lancashire Independent College in Manchester. He also wrote a history of the Greek and Eastern churches.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Adeney, Walter Frederic",
+    "Christian Classics Ethereal Library, author page, Walter F. Adeney"
+   ]
+  },
+  "Walter Farquhar Hook": {
+   "text": "Walter Farquhar Hook (1798 to 1875) was vicar of Leeds for 22 years, where he rebuilt the parish church and opened about thirty schools. He was later Dean of Chichester, and wrote on church history.",
+   "checked": [
+    "Wikipedia, Walter Hook",
+    "New Schaff-Herzog Encyclopedia, Hook, Walter Farquhar"
+   ]
+  },
+  "Westminster Assembly": {
+   "text": "This was a gathering of more than a hundred ministers, called by the English Parliament in 1643 to reform the church. It wrote the Westminster Confession and two catechisms, which Presbyterians around the world still hold.",
+   "checked": [
+    "Wikipedia, Westminster Assembly"
+   ]
+  },
+  "William Alexander": {
+   "text": "William Alexander (1824 to 1911) was a Church of Ireland bishop and later Archbishop of Armagh, and was known as a poet and preacher. His wife, Cecil Frances Alexander, wrote \"All things bright and beautiful\".",
+   "checked": [
+    "Wikipedia, William Alexander (bishop)",
+    "New Schaff-Herzog Encyclopedia, Alexander, William"
+   ]
+  },
+  "William Ames": {
+   "text": "William Ames (1576 to 1633) was an English Puritan who could find no post at home, and became a professor in the Netherlands. His Marrow of Theology was a short handbook of Reformed teaching, and his ideas had great influence in New England.",
+   "checked": [
+    "New Schaff-Herzog Encyclopedia, Ames, William",
+    "Christian Classics Ethereal Library, author page, William Ames"
+   ]
+  },
+  "William James Miller": {
+   "text": "William James Miller was an American Episcopal clergyman. After many years in the ministry he wrote this dictionary to be \"short enough for busy people, plain enough for common people, cheap enough for poor people\".",
+   "checked": [
+    "The American Church Dictionary and Cyclopedia, title page and preface"
+   ]
+  },
+  "William Law": {
+   "text": "William Law (1686 to 1761) lost his post at Cambridge because he would not swear loyalty to George I. His Serious Call, which asks for a whole life given to God, moved John Wesley, George Whitefield and Samuel Johnson.",
+   "checked": [
+    "Wikipedia, William Law",
+    "New Schaff-Herzog Encyclopedia, Law, William"
+   ]
+  },
+  "William Milligan": {
+   "text": "William Milligan (1821 to 1893) was a Church of Scotland minister and the first professor of biblical criticism at Aberdeen. He wrote on the Resurrection, on the Ascension and on Revelation.",
+   "checked": [
+    "Wikipedia, William Milligan",
+    "Christian Classics Ethereal Library, author page, William Milligan"
+   ]
+  }
+ }
+}

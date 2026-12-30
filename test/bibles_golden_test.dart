@@ -85,29 +85,34 @@ void main() {
     }
   }
 
+  test('there are cases of every kind', () {
+    for (final kind in ['sources', 'units', 'ask', 'search', 'pin']) {
+      expect(all(kind), isNotEmpty, reason: kind);
+    }
+  });
+
   for (final (at, c) in all('ask').indexed) {
     test('ask $at: ${c['query']}', () async {
       final query = c['query'] as String;
       final recogniser = await db.recogniser;
-      Map<String, Object?> named(String query) {
+      Future<Map<String, Object?>> answer(String query) async {
         final found = recogniser.recognise(query);
+        final passages =
+            await db.namedScripture(query, within: scope(c['within']));
         return {
           'bibles': found.bibles,
           'sourceIds': found.sourceIds.toList()..sort(),
           'words': DatabaseService.scopedTerms(query, found),
+          'passages': [for (final p in passages) encode(p)],
+          'lacking': ChatPrompt.passagesLacking(
+              await db.passagesLacking(query, within: scope(c['within']))),
         };
       }
 
-      final passages =
-          await db.namedScripture(query, within: scope(c['within']));
-      check(c, {
-        ...named(query),
-        'passages': [for (final p in passages) encode(p)],
-        'lacking': ChatPrompt.passagesLacking(
-            await db.passagesLacking(query, within: scope(c['within']))),
-      });
+      final expected = await answer(query);
+      check(c, expected);
       // However the reader's phone types the apostrophe.
-      expect(named(query.replaceAll("'", '\u2019')), named(query));
+      expect(await answer(query.replaceAll("'", '\u2019')), expected);
     });
   }
 

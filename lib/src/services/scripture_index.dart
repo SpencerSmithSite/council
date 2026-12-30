@@ -36,8 +36,11 @@ class VerseKey {
       : this(key ~/ 1000000, key ~/ 1000 % 1000, key % 1000);
 
   /// The verse [number] of the Bible chapter titled [unitTitle] ("Romans 3",
-  /// "Jude 1"), or null when the title isn't one of the 66 books'.
-  static VerseKey? of(String? unitTitle, int number) {
+  /// "Jude 1"), or null when the title isn't one of the 66 books' or the
+  /// chapter is past the King James's last: Psalm 151, but not the Septuagint's
+  /// Joel 4, which its [numbers] have.
+  static VerseKey? of(String? unitTitle, int number,
+      [VerseNumbers numbers = VerseNumbers.kingJames]) {
     final title = unitTitle ?? '';
     final space = title.lastIndexOf(' ');
     if (space < 0) return null;
@@ -45,8 +48,12 @@ class VerseKey {
     final name = title.substring(0, space);
     final book = bibleBooks.indexWhere((b) => b.name == name);
     if (chapter == null || book < 0) return null;
-    if (chapter < 1 || chapter > bibleBooks[book].chapters) return null;
-    return VerseKey(book + 1, chapter, number);
+    final key = VerseKey(book + 1, chapter, number);
+    if (chapter < 1 ||
+        chapter > bibleBooks[book].chapters && !numbers.hasChapter(key)) {
+      return null;
+    }
+    return key;
   }
 
   int get chapterKey => book * 1000 + chapter;
@@ -178,6 +185,7 @@ class ScriptureIndex {
   Future<List<WorkMentions>> lookUp(DatabaseExecutor corpus, VerseKey verse,
       {VerseNumbers numbers = VerseNumbers.kingJames}) async {
     final verses = numbers.toKingJames(verse);
+    if (verses.isEmpty) return const [];
     final holds = List.filled(verses.length,
             '(chapter = ? AND ((first <= ? AND last >= ?) OR first = 0))')
         .join(' OR ');
@@ -295,6 +303,7 @@ class ScriptureIndex {
       {required int bible,
       VerseNumbers numbers = VerseNumbers.kingJames}) async {
     final verses = numbers.toKingJames(verse);
+    if (verses.isEmpty) return const [];
     final links = await _index.rawQuery(
         'SELECT first, last FROM verse_links '
         'WHERE verse IN (${List.filled(verses.length, '?').join(',')}) '
@@ -326,7 +335,8 @@ class ScriptureIndex {
       if (chapter == null) continue;
       final verses = reference.versesInFirstChapter!;
       final words = _words(scriptureVerseLines(
-          chapter['content'] as String, verses.first, verses.last));
+          chapter['content'] as String, verses.first, verses.last,
+          lettered: true));
       if (words.isEmpty) continue;
       found.add(RelatedVerse(reference, chapter['id'] as int, words));
     }
