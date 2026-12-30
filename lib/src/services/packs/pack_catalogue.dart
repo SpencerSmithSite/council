@@ -8,10 +8,17 @@ class PackWork {
   final String title;
   final String? author;
 
-  const PackWork(this.title, [this.author]);
+  /// The work's `sources.id`, the same in every copy of its pack, whatever it
+  /// has since been called or credited to. Null in a catalogue from before
+  /// they were recorded.
+  final int? id;
 
-  factory PackWork.fromJson(Map<String, dynamic> json) =>
-      PackWork(json['title'] as String? ?? '', json['author'] as String?);
+  const PackWork(this.title, [this.author, this.id]);
+
+  factory PackWork.fromJson(Map<String, dynamic> json) => PackWork(
+      json['title'] as String? ?? '',
+      json['author'] as String?,
+      json['id'] as int?);
 }
 
 /// A pack's works under one author, for the list on a pack's page. [author]
@@ -147,7 +154,18 @@ class PackCatalogue {
   /// entirely from whether an author's text is present.
   final Map<String, PackContents> fragments;
 
-  const PackCatalogue(this.packs, this.core, {this.fragments = const {}});
+  /// When an author lived, for those whose own source prints it
+  /// (`tools/build_packs.py`, `author_dates`).
+  final Map<String, String> authorDates;
+
+  /// Council's own brief note on each author, by name
+  /// (`tools/data/author_descriptions.json`). Not library text.
+  final Map<String, String> authorDescriptions;
+
+  const PackCatalogue(this.packs, this.core,
+      {this.fragments = const {},
+      this.authorDates = const {},
+      this.authorDescriptions = const {}});
 
   /// Every author any collection holds, installed or not, each once, in the
   /// catalogue's order. "Is this quote real?" checks a line pinned on an
@@ -180,7 +198,16 @@ class PackCatalogue {
         PackContents.fromJson((value as Map).cast<String, dynamic>()),
       ),
     );
-    return PackCatalogue(packs, core, fragments: fragments);
+    final dates = (json['authorDates'] as Map? ?? {}).map(
+      (key, value) => MapEntry(key as String, value as String),
+    );
+    final descriptions = (json['authorDescriptions'] as Map? ?? {}).map(
+      (key, value) => MapEntry(key as String, value as String),
+    );
+    return PackCatalogue(packs, core,
+        fragments: fragments,
+        authorDates: dates,
+        authorDescriptions: descriptions);
   }
 
   /// The works in [packId], with their authors, in reading order: what a

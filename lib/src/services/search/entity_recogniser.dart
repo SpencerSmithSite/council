@@ -2,17 +2,21 @@ import 'dart:math' as math;
 
 import 'package:sqflite/sqflite.dart';
 
+import '../scripture_reference.dart';
+
 /// One English Bible, and the ways a question names it.
 ///
 /// A Bible is not found by single words, as an author or a work is. Its
 /// credits and title are made of ordinary ones: with Webster's Bible installed,
 /// "Why did Noah build the ark?" named Noah Webster and was answered from his
 /// Bible alone, and "What should young people do?" named Robert Young. So a
-/// question names a Bible by consecutive words of its name ("Geneva Bible",
-/// "Robert Young", "Young's Literal", "King James"), or by its translator's
-/// surname, where that is no ordinary word.
+/// question names a Bible by words of its name that stand together in it
+/// ("Geneva Bible", "Robert Young", "Young's Literal", "King James"), by the
+/// letters it goes by ("KJV"), or by its translator's surname, where that is
+/// no ordinary word.
 class _Bible {
   static const _titlePrefix = 'The Holy Bible: ';
+  static const _septuagint = 'The Septuagint';
 
   /// Words that name no Bible by themselves.
   static const _ordinary = {'bible', 'version', 'young'};
@@ -20,46 +24,172 @@ class _Bible {
   /// What may follow the first word of its name: "Darby version".
   static const _kinds = ['bible', 'translation', 'version', 'revision'];
 
-  /// First words that say nothing even then: "the American Bible Society".
-  static const _vague = {'american', 'world'};
+  /// First words that say nothing even then: "the American Bible Society",
+  /// "the first king in the Bible".
+  static const _vague = {'american', 'king', 'world'};
+
+  /// First words that need the whole of the name after them: "the American
+  /// standard of living".
+  static const _wholeOnly = {'american', 'world'};
+
+  /// What readers call them besides their titles. Each of these names nothing
+  /// else.
+  static const _alsoCalled = {
+    'King James Version': [
+      ['kjv'],
+    ],
+    'World English Bible': [
+      ['web', 'bible'],
+    ],
+    'American Standard Version': [
+      ['asv'],
+    ],
+    'Berean Standard Bible': [
+      ['bsb'],
+    ],
+    "Young's Literal Translation": [
+      ['ylt'],
+    ],
+    'Geneva Bible (1599)': [
+      ['gnv'],
+    ],
+    'Douay-Rheims (Challoner Revision)': [
+      ['dra'],
+      ['drb'],
+    ],
+  };
+
+  /// The King James's other name, which is said of more than a Bible: "is there
+  /// an authorised version of the liturgy?".
+  static const _authorised = {'authorised', 'authorized'};
+
+  /// What there can be an Authorised Version "of".
+  static const _scripture = {'bible', 'holy', 'scripture', 'scriptures'};
+
+  /// Letters that are also a word, and name a Bible only in capitals: "the
+  /// WEB".
+  static const _inCapitals = {'World English Bible': 'web'};
+
+  /// Places and languages that name a Bible with "the" before them: "the
+  /// Geneva has…", but not "the Geneva church".
+  static const _places = {'douay', 'geneva'};
+
+  /// What a reader has a translation do: "the Geneva reads".
+  static const _rendering = {
+    'put', 'puts', 'read', 'reads', 'render', 'renders', 'say', 'says',
+    'translate', 'translates', //
+  };
+
+  /// What a passage does, or has done to it, in a Bible: "what does John 1:1
+  /// say in the LXX?".
+  static const _worded = {
+    ..._rendering,
+    'appear', 'appears', 'mean', 'means', 'rendered', 'translated', 'worded',
+    'written', //
+  };
+
+  /// What puts a passage in a Bible: "Romans 8:1 in the Berean".
+  static const _within = {'from', 'in', 'per', 'using', 'via'};
+
+  /// What may follow the short name of a Bible that is no other thing's: "the
+  /// Geneva reading of…", "the Berean on…", but not "the Berean Jews".
+  static const _following = {
+    ..._rendering,
+    'at', 'compare', 'compares', 'differ', 'differs', 'has', 'have', 'in',
+    'on', 'reading', 'rendering', 'to', 'versus', 'vs', 'with',
+    'wording', //
+  };
+
+  /// What sets one Bible beside another: "Geneva or King James", "how does the
+  /// Geneva differ from the Berean".
+  static const _linking = {
+    'against', 'and', 'compare', 'compared', 'compares', 'differ', 'differs',
+    'different', 'from', 'in', 'or', 'than', 'the', 'to', 'versus', 'vs',
+    'with', //
+  };
+
+  /// What says that a passage takes its words from somewhere: "what does
+  /// Hebrews 1:6 quote from the Septuagint?".
+  static const _quoting = {
+    'allude', 'alludes', 'borrow', 'borrowed', 'borrows', 'citation', 'cite', 'cited', 'cites', 'citing',
+    'follow', 'followed', 'following', 'follows', 'quotation', 'quotations',
+    'quote', 'quoted', 'quotes', 'quoting', 'taken', 'takes', //
+  };
+
+  /// What may follow a short name that stands right after the passage, beside
+  /// [_following]: "Romans 9:3 in the Septuagint about Israel".
+  static const _onward = {
+    'about', 'concerning', 'please', 'regarding', 'that', 'when', 'where',
+    'which', 'who', //
+  };
+
+  /// All that comes before a city that is meant as a Bible, beside the passage:
+  /// "Show me Romans 8:1 in Geneva", but not "Calvin's sermons on Romans 8 in
+  /// Geneva".
+  static final _requesting = {
+    ..._linking, ..._worded, ..._within,
+    'according', 'are', 'can', 'chapter', 'could', 'do', 'does', 'explain',
+    'find', 'give', 'how', 'is', 'it', 'me', 'of', 'on', 'open', 'passage',
+    'please', 'quote', 'show', 'tell', 'text', 'verse', 'verses', 'what',
+    'would', 'you', //
+  };
 
   final int id;
-
-  /// Whether the question's words for it are left out of the search, as an
-  /// author's name is. Not for the King James, which credits nobody: it is
-  /// named by its title alone, and a title's words stay.
-  final bool credited;
 
   /// Runs of words that name it, without a possessive's 's.
   final List<List<String>> names;
 
-  const _Bible(this.id, this.credited, this.names);
+  /// Of those, the ones that need the possessive: "Young's Bible" is his, and
+  /// "the young Bible reader" isn't.
+  final List<List<String>> _owned;
 
-  static bool isOne(String? title) => title?.startsWith(_titlePrefix) ?? false;
+  /// The start of its title that means it by itself where it can mean nothing
+  /// else ([_isShort]): "geneva", "webster", "septuagint", "american standard".
+  final List<String> _short;
 
-  static String _plain(String word) =>
-      word.endsWith("'s") ? word.substring(0, word.length - 2) : word;
+  String get _first => _short.firstOrNull ?? '';
+
+  /// Every word of its title and its translator's name, and what a reader puts
+  /// beside them: the rest of "the 1599 Geneva Bible".
+  final Set<String> _own;
+
+  final String? _letters;
+
+  const _Bible._(
+      this.id, this.names, this._owned, this._short, this._own, this._letters);
+
+  static bool isOne(String? title) =>
+      title != null &&
+      (title.startsWith(_titlePrefix) || title.startsWith(_septuagint));
 
   factory _Bible.of(int id, String title, String author,
       {required bool Function(String word) namesAnother}) {
     List<String> words(String text) =>
-        EntityRecogniser._tokenise(text).map(_plain).toList();
-    final edition = words(title.substring(_titlePrefix.length));
-    final credited = !_uncredited(author);
-    final credit = credited ? words(author) : const <String>[];
-    final names = <List<String>>[
-      for (final name in [edition, credit])
-        for (var length = 2; length <= name.length; length++)
-          name.sublist(0, length),
-      // "Nelson Darby", but not the "English Bible" of the World English.
-      if (credit.length > 2 && !_ordinary.contains(credit.last))
-        credit.sublist(credit.length - 2),
-    ];
-    if (edition.isNotEmpty && !_vague.contains(edition.first)) {
+        EntityRecogniser._tokenise(text).map(EntityRecogniser._plain).toList();
+    final isSeptuagint = title.startsWith(_septuagint);
+    final called = isSeptuagint
+        ? _septuagint
+        : title.substring(_titlePrefix.length);
+    final edition = words(called);
+    final credit = _uncredited(author) ? const <String>[] : words(author);
+    final names = <List<String>>[..._alsoCalled[called] ?? const []];
+    final owned = <List<String>>[];
+    for (final name in [edition, credit]) {
+      if (name.length < 2) continue;
+      final from = _wholeOnly.contains(name.first) ? name.length : 2;
+      for (var length = from; length <= name.length; length++) {
+        (_ordinary.contains(name.first) ? owned : names)
+            .add(name.sublist(0, length));
+      }
+    }
+    // "Nelson Darby", but not the "English Bible" of the World English.
+    if (credit.length > 2 && !_ordinary.contains(credit.last)) {
+      names.add(credit.sublist(credit.length - 2));
+    }
+    final first = edition.firstOrNull ?? '';
+    if (edition.isNotEmpty && !_vague.contains(first)) {
       for (final kind in _kinds) {
-        // "Young Bible readers" are not reading Robert Young's.
-        if (kind == 'bible' && _ordinary.contains(edition.first)) continue;
-        names.add([edition.first, kind]);
+        (_ordinary.contains(first) ? owned : names).add([first, kind]);
       }
     }
     if (credit.length > 1 &&
@@ -67,26 +197,503 @@ class _Bible {
         !namesAnother(credit.last)) {
       names.add([credit.last]);
     }
-    return _Bible(id, credited, names);
+    return _Bible._(id, names, owned,
+        edition.take(_vague.contains(first) ? 2 : 1).toList(),
+        {...edition, ...credit, ..._kinds}, _inCapitals[called]);
   }
 
-  /// Where [question], as every word of it, names this Bible. The words of a
-  /// name follow one another but for those that names leave out ("the", "of").
-  List<_Span> namedIn(List<String> question) {
-    final at = [
-      for (var i = 0; i < question.length; i++)
-        if (EntityRecogniser._isTelling(question[i])) i,
-    ];
-    return [
-      for (final name in names)
-        for (var first = 0; first + name.length <= at.length; first++)
-          if ([
-            for (var i = 0; i < name.length; i++)
-              _plain(question[at[first + i]]) == name[i],
-          ].every((same) => same))
-            (start: at[first], end: at[first + name.length - 1] + 1),
-    ];
+  /// Where [question] names each of [bibles], in their order.
+  ///
+  /// A name too short to be sure of by itself is sure beside another Bible's:
+  /// "Romans 8:1 in Geneva, Darby and Young".
+  static List<(_Bible, List<_Span>)> allNamedIn(
+      List<_Bible> bibles, _Typed question) {
+    final named = [for (final bible in bibles) (bible, bible._namedIn(question))];
+    if (!question.cites) return named;
+    for (var isMore = true; isMore;) {
+      isMore = false;
+      for (final (bible, spans) in named) {
+        final beside = [
+          for (final (other, theirs) in named)
+            if (other != bible) ...[
+              ...theirs,
+              // "Compare Geneva and Young", but not "the exiles in Geneva and
+              // Douay".
+              for (final short in other._shortIn(question))
+                if (!_places.contains(bible._first) ||
+                    !_places.contains(other._first) ||
+                    _isOnlyAsked(question, short.start))
+                  short,
+            ],
+        ];
+        for (final span in bible._namedIn(question, beside: beside)) {
+          if (spans.any((s) => s.start <= span.start && s.end >= span.end)) {
+            continue;
+          }
+          spans.add(span);
+          isMore = true;
+        }
+      }
+    }
+    return named;
   }
+
+  /// Where a short name of this Bible is, that may mean it.
+  List<_Span> _shortIn(_Typed question) => [
+        for (var at = 0; at < question.words.length; at++)
+          if (_isAuthorisedAt(question, at))
+            (start: at, end: at + 2)
+          else if (_first != 'king' &&
+              _isShortAt(question, at) &&
+              !_isQuotedFrom(question, at) &&
+              _goesOn(question, at + _short.length, isListed: true))
+            (start: at, end: at + _short.length),
+      ];
+
+  /// Whether only what sets two Bibles side by side is between [a] and [b].
+  static bool _areLinked(_Typed question, _Span a, _Span b) {
+    final (from, to) = a.start < b.start ? (a.end, b.start) : (b.end, a.start);
+    if (from > to) return false;
+    final between = question.words.sublist(from, to);
+    return between.length < 5 &&
+        between.every(_linking.contains) &&
+        (between.any((word) => word != 'the' && word != 'in') ||
+            question.breaks.any((at) => at >= from && at <= to));
+  }
+
+  /// Where [question] names this Bible: by itself, or by a short name [beside]
+  /// where it names others.
+  List<_Span> _namedIn(_Typed question, {List<_Span>? beside}) {
+    final words = question.words;
+    final plain = question.plain;
+    String word(int at) => at >= 0 && at < words.length ? words[at] : '';
+    bool stand(int start, List<String> name) =>
+        start + name.length <= words.length &&
+        [
+          for (var i = 0; i < name.length; i++)
+            plain[start + i] == name[i] &&
+                (i == 0 || !question.breaks.contains(start + i)),
+        ].every((same) => same);
+    final found = <_Span>[];
+    void add(int start, int length) {
+      // "The New King James Version" is another Bible.
+      if (word(start - 1) == 'new' && !question.breaks.contains(start)) return;
+      // And Webster is better known for his dictionary.
+      if (word(start + length).startsWith('dictionar')) return;
+      var from = start;
+      var end = start + length;
+      while (end < words.length &&
+          !question.breaks.contains(end) &&
+          _own.contains(plain[end])) {
+        end++;
+      }
+      // "The 1599 Geneva Bible".
+      while (from > 0 &&
+          !question.breaks.contains(from) &&
+          _own.contains(words[from - 1]) &&
+          EntityRecogniser._isNumber(words[from - 1])) {
+        from--;
+      }
+      found.add((start: from, end: end));
+    }
+
+    if (beside != null) {
+      for (final short in _shortIn(question)) {
+        if (beside.any((other) => _areLinked(question, short, other))) {
+          add(short.start, short.end - short.start);
+        }
+      }
+      return found;
+    }
+    for (var at = 0; at < words.length; at++) {
+      for (final name in names) {
+        if (stand(at, name)) add(at, name.length);
+      }
+      for (final name in _owned) {
+        if (stand(at, name) && !EntityRecogniser._isPlain(words[at])) {
+          add(at, name.length);
+        }
+      }
+      if (words[at] == _letters && question.capitals.contains(at)) add(at, 1);
+      if (_isShort(question, at)) add(at, _short.length);
+      if (_isAuthorised(question, at)) add(at, 2);
+    }
+    return found;
+  }
+
+  /// Whether the King James's other name is at [at].
+  bool _isAuthorisedAt(_Typed question, int at) =>
+      _first == 'king' &&
+      _authorised.contains(question.words[at]) &&
+      at + 1 < question.words.length &&
+      question.plain[at + 1] == 'version' &&
+      !question.breaks.contains(at + 1);
+
+  /// Whether it is there and means the King James: "the Authorised Version",
+  /// but not "an authorised version" or "the authorised version of the creed".
+  bool _isAuthorised(_Typed question, int at) {
+    if (!_isAuthorisedAt(question, at)) return false;
+    final word = question.word;
+    if (word(at + 2) == 'of' && !question.breaks.contains(at + 2)) {
+      final what = word(at + 3) == 'the' ? word(at + 4) : word(at + 3);
+      if (!_scripture.contains(what) && !_isPassage(what)) return false;
+    }
+    return at == 0 ||
+        word(at - 1) == 'the' ||
+        EntityRecogniser._isNumber(word(at - 1)) ||
+        question.cites &&
+            (_within.contains(word(at - 1)) || _linking.contains(word(at - 1)));
+  }
+
+  /// Whether the start of its title is at [at].
+  bool _isShortAt(_Typed question, int at) {
+    if (_first == 'septuagint' && question.plain[at] == 'lxx') return true;
+    return _short.isNotEmpty &&
+        at + _short.length <= question.words.length &&
+        [
+          for (final (i, word) in _short.indexed)
+            question.plain[at + i] == word &&
+                (i == 0 || !question.breaks.contains(at + i)),
+        ].every((same) => same);
+  }
+
+  /// Whether a short name that ends before [end] can be a Bible's there, and is
+  /// not the start of something else's: "the Geneva church", "young people",
+  /// "the American standard of living".
+  bool _goesOn(_Typed question, int end, {bool isListed = false}) {
+    if (end >= question.words.length || question.breaks.contains(end)) {
+      return true;
+    }
+    final next = question.words[end];
+    return _following.contains(next) ||
+        const {'for', 'of'}.contains(next) && _isPassage(question.word(end + 1)) ||
+        const {'and', 'or'}.contains(next) &&
+            (isListed || !_places.contains(_first)) ||
+        _isPassage(next);
+  }
+
+  /// Whether [word] is one of a passage's: "Romans" or "8".
+  static bool _isPassage(String word) =>
+      EntityRecogniser._isNumber(word) ||
+      EntityRecogniser._bookWords.contains(word);
+
+  /// Whether nothing but a request for a passage comes before the word at [at].
+  static bool _isOnlyAsked(_Typed question, int at) => question.words
+      .take(at)
+      .every((word) => _requesting.contains(word) || _isPassage(word));
+
+  /// Whether the start of its title is at [at] and means this Bible by itself:
+  /// "the Geneva" in "what does the Geneva say?", and "Geneva" in "Romans 3:28
+  /// Geneva".
+  bool _isShort(_Typed question, int at) {
+    if (!_isShortAt(question, at) || _first == 'king') return false;
+    final word = question.word;
+    final words = question.words;
+    final end = at + _short.length;
+    final isOwner = !EntityRecogniser._isPlain(words[end - 1]);
+    final isLast = end == words.length || question.breaks.contains(end);
+    final isRendered = !isLast && _rendering.contains(words[end]);
+    final hasThe = word(at - 1) == 'the' && !question.breaks.contains(at);
+    final link = hasThe ? at - 2 : at - 1;
+    // "The young" are not a Bible.
+    final isOrdinary = _ordinary.contains(_first) && !isOwner;
+    if (isOrdinary && hasThe) return false;
+    if (_isQuotedFrom(question, at)) return false;
+    // "In world English".
+    if (_vague.contains(_first) && !hasThe) {
+      return question.cites && isLast && _isPassage(word(at - 1));
+    }
+    // Right after the passage.
+    if (question.cites &&
+        (isLast || _onward.contains(words[end])) &&
+        EntityRecogniser._isNumber(word(at - 1)) &&
+        !isOrdinary) {
+      return true;
+    }
+    // "Romans 8:1 in the Berean", "What does John 1:1 say in the LXX?" and
+    // "according to the Geneva".
+    final isOnward = !isLast &&
+        _onward.contains(words[end]) &&
+        EntityRecogniser._isNumber(word(link - 1)) &&
+        (hasThe || !_places.contains(_first));
+    final isIn = question.cites &&
+        (isOnward || _goesOn(question, end)) &&
+        (_within.contains(word(link)) &&
+                (EntityRecogniser._isNumber(word(link - 1)) ||
+                    // "Romans 3 was translated from the Septuagint".
+                    word(link) != 'from' && _worded.contains(word(link - 1))) ||
+            word(link) == 'to' && word(link - 1) == 'according');
+    if (_first == 'septuagint') {
+      // It is as often what is asked about ("Who translated the Septuagint?",
+      // "Why does Hebrews 10:5 follow the Septuagint?"), so beside a passage of
+      // the Old Testament it has to stand where a Bible does. One of the New is
+      // asked of it only where nothing is said of quoting it.
+      if (!question.citesOld) {
+        return (isRendered || isIn) &&
+            // "Is Romans 3:10 from the Septuagint?"
+            !(word(link) == 'from' &&
+                const {'are', 'is', 'was', 'were'}.contains(words.first));
+      }
+      return isRendered ||
+          isIn ||
+          const {
+            'and', 'between', 'from', 'in', 'or', 'per', 'than', 'to', 'using',
+            'versus', 'vs', 'with', //
+          }.contains(word(link)) ||
+          isOwner ||
+          !isLast &&
+              (const {'has', 'have'}.contains(words[end]) ||
+                  const {'of', 'reading', 'rendering', 'wording'}
+                          .contains(words[end]) &&
+                      _goesOn(question, end) &&
+                      !_isOfQuoting(words));
+    }
+    if (_places.contains(_first)) {
+      if (!hasThe) {
+        // Without "the" it is the city, unless nothing else is said.
+        return isIn && _isOnlyAsked(question, at);
+      }
+      return isLast ||
+          isRendered ||
+          isIn ||
+          const {
+            'at', 'differ', 'has', 'have', 'on', 'to', 'versus', 'vs', 'with', //
+          }.contains(words[end]) ||
+          question.cites &&
+              const {'reading', 'rendering', 'wording'}.contains(words[end]) ||
+          // "The Geneva and the King James", but not "the Geneva and Zurich
+          // churches".
+          const {'and', 'or'}.contains(words[end]) && word(end + 1) == 'the';
+    }
+    // "What does the Berean say in Romans 8:1?", "Young's on Romans 8:1".
+    return isIn ||
+        question.cites &&
+            (hasThe || isOwner) &&
+            !isLast &&
+            _following.contains(words[end]);
+  }
+
+  /// What is done to a Bible: "Who translated the Geneva Bible?"
+  static const _madeOf = {
+    'commissioned', 'made', 'printed', 'produced', 'published', 'translated',
+    'wrote', //
+  };
+
+  /// What asks after a Bible where [_told] or nothing follows its name: "What
+  /// is the Geneva Bible?", but not "What is the King James definition of
+  /// charity?"
+  static const _asked = {'about', 'are', 'is', 'was', 'were'};
+
+  /// What is told of a Bible: "Is the Geneva Bible older than…", but not "Is
+  /// the King James clear on divorce?"
+  static const _told = {
+    ..._madeOf,
+    'a', 'accurate', 'an', 'and', 'based', 'better', 'different', 'first',
+    'known', 'newer', 'older', 'or', 'reliable', 'still', 'the', 'used',
+    'worse', 'written', //
+  };
+
+  /// What a Bible has of its own, beside its words: "the history of the
+  /// Douay-Rheims".
+  static const _historyOf = {
+    'age', 'author', 'authors', 'background', 'date', 'history', 'making',
+    'origin', 'origins', 'publication', 'story', 'translation', 'translator',
+    'translators', //
+  };
+
+  /// What after its name asks for its words: "what is the King James word for
+  /// love?".
+  static const _wordsOf = {
+    ..._following,
+    'account', 'teaching', 'text', 'verse', 'verses', 'view', 'word',
+    'words', //
+  };
+
+  /// Of [spans], where [question] names Bibles, those that it is about and asks
+  /// for nothing they say: "What is the Geneva Bible?", "Who translated the
+  /// Douay-Rheims?". They are answered from what others say of them. One it
+  /// asks as well is not among them: "What is the Geneva Bible, and what does
+  /// the King James say about grace?"
+  static Set<_Span> askedAbout(_Typed question, List<_Span> spans) {
+    if (question.cites) return const {};
+    final word = question.word;
+    // "Who translated the Geneva Bible, and what does it teach about grace?"
+    for (final (at, said) in question.words.indexed) {
+      if (_rendering.contains(said) && !spans.any((span) => span.end == at) ||
+          said == 'does' && word(at + 1) == 'it') {
+        return const {};
+      }
+    }
+    bool isLast(_Span span) =>
+        span.end >= question.words.length ||
+        question.breaks.contains(span.end);
+    bool isAsking(_Span span) =>
+        !EntityRecogniser._isPlain(word(span.end - 1)) ||
+        !isLast(span) && _wordsOf.contains(word(span.end));
+    bool isTold(_Span span) =>
+        !isAsking(span) && (isLast(span) || _told.contains(word(span.end)));
+    int link(_Span span) =>
+        word(span.start - 1) == 'the' ? span.start - 2 : span.start - 1;
+    bool isAbout(_Span span) {
+      final at = link(span);
+      return _asked.contains(word(at)) && isTold(span) ||
+          !isAsking(span) &&
+              (_madeOf.contains(word(at)) ||
+                  word(at) == 'of' && _historyOf.contains(word(at - 1)));
+    }
+
+    final about = <_Span>{};
+    // One and those set beside it are asked about together, or not at all: "Is
+    // the Geneva Bible better than the King James?"
+    var together = <_Span>[];
+    var isTogether = false;
+    void close() {
+      if (isTogether) about.addAll(together);
+    }
+
+    final inOrder = [...spans]..sort((a, b) =>
+        a.start != b.start ? a.start - b.start : b.end - a.end);
+    for (final span in inOrder) {
+      // The same name again, by the title and by the credits.
+      if (together.isNotEmpty && span.start < together.last.end) {
+        together.add(span);
+        continue;
+      }
+      final at = link(span);
+      final isJoined = const {'and', 'or'}.contains(word(at));
+      final isBeside = together.isNotEmpty &&
+          !question.breaks.any((stop) =>
+              stop >= together.last.end && stop <= span.start) &&
+          (isJoined ||
+              const {'than', 'versus', 'vs', 'with'}.contains(word(at)) ||
+              word(at) == 'from' && word(at - 1) == 'different' ||
+              word(at) == 'to' && word(at - 1) != 'according');
+      if (isBeside) {
+        together.add(span);
+        isTogether &= isJoined ? isTold(span) : !isAsking(span);
+      } else {
+        close();
+        together = [span];
+        isTogether = isAbout(span);
+      }
+    }
+    close();
+    return about;
+  }
+
+  /// Whether "not" before the Bible at [span] asks after it rather than leaving
+  /// it out: "Is Noah not in the King James?" and "Why not the King James?", but
+  /// not "Explain grace, not from the King James".
+  static bool isAskedAfter(_Typed question, _Span span) {
+    final word = question.word;
+    var not = span.start - 1;
+    if (word(not) == 'the') not--;
+    if (word(not) == 'not' && word(not - 1) == 'why') return true;
+    if (const {'from', 'in'}.contains(word(not))) not--;
+    // "What is grace, but not from the King James?"
+    if (word(not) != 'not' || const {'and', 'but'}.contains(word(not - 1))) {
+      return false;
+    }
+    for (var at = not; at > 0 && !question.breaks.contains(at); at--) {
+      if (const {'are', 'is', 'was', 'were', 'why'}.contains(word(at - 1))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Whether the Septuagint at [at] is what a passage of the New Testament is
+  /// said to quote, and isn't asked for its own words: "Does Hebrews 1:6 quote
+  /// Deuteronomy 32:43 from the Septuagint?", but not "What does the Septuagint
+  /// say in Deuteronomy 32:43, which Hebrews 1:6 quotes?".
+  bool _isQuotedFrom(_Typed question, int at) {
+    if (_first != 'septuagint' ||
+        !question.citesNew ||
+        !_isOfQuoting(question.words)) {
+      return false;
+    }
+    final link = question.word(at - 1) == 'the' ? at - 2 : at - 1;
+    return !(question.citesOld &&
+        const {'did', 'does'}.contains(question.word(link)) &&
+        _rendering.contains(question.word(at + 1)));
+  }
+
+  /// Whether a question about a passage and the Septuagint is about the one
+  /// quoting the other, and doesn't ask to have it quoted: "Quote John 1:1 from
+  /// the LXX".
+  static bool _isOfQuoting(List<String> words) {
+    final at = words.indexWhere(_quoting.contains);
+    return at >= 0 &&
+        !(words[at] == 'quote' &&
+            words
+                .take(at)
+                .every(const {'can', 'could', 'please', 'would', 'you'}.contains));
+  }
+}
+
+/// The words of a question as they were typed, which is how it names a Bible.
+class _Typed {
+  _Typed._(this.words, this.breaks, this.capitals, this.at,
+      {required this.cites, required this.citesOld, required this.citesNew})
+      : plain = [for (final word in words) EntityRecogniser._plain(word)];
+
+  /// [text] of a question that cites [references].
+  factory _Typed(String text, List<ScriptureReference> references) {
+    final lower = text
+        .replaceAll(RegExp('[\u2018\u2019]'), "'")
+        .toLowerCase();
+    bool isOld(ScriptureReference reference) =>
+        bibleBooks.indexWhere((book) => book.name == reference.book.name) < 39;
+    // As good as always. Where it isn't, no word is taken to be in capitals.
+    final isAligned = lower.length == text.length;
+    final words = <String>[];
+    final breaks = <int>{};
+    final capitals = <int>{};
+    final at = <_Span>[];
+    var last = 0;
+    for (final match in RegExp("[a-z0-9']+").allMatches(lower)) {
+      if (lower.substring(last, match.start).contains(_stops)) {
+        breaks.add(words.length);
+      }
+      final typed = isAligned ? text.substring(match.start, match.end) : '';
+      if (typed == typed.toUpperCase() && typed != typed.toLowerCase()) {
+        capitals.add(words.length);
+      }
+      words.add(match[0]!);
+      at.add((start: match.start, end: match.end));
+      last = match.end;
+    }
+    return _Typed._(words, breaks, capitals, isAligned ? at : const [],
+        cites: references.isNotEmpty,
+        citesOld: references.any(isOld),
+        citesNew: references.any((reference) => !isOld(reference)));
+  }
+
+  static final _stops = RegExp('[,.?!;:\n]');
+
+  /// As [EntityRecogniser._questionWords] splits them.
+  final List<String> words;
+
+  /// [words] without a possessive's ending.
+  final List<String> plain;
+
+  /// Those with a comma or a stop before them, which ends a name.
+  final Set<int> breaks;
+
+  /// Those typed in capitals.
+  final Set<int> capitals;
+
+  /// Where each is in the text.
+  final List<_Span> at;
+
+  /// The word at [at], and nothing past either end.
+  String word(int at) => at >= 0 && at < words.length ? words[at] : '';
+
+  /// Whether the question cites a passage of Scripture, one of the Old
+  /// Testament and one of the New.
+  final bool cites;
+  final bool citesOld;
+  final bool citesNew;
 }
 
 /// Whether [author] is a placeholder rather than somebody's name.
@@ -115,7 +722,9 @@ class RecognisedEntities {
   /// inside Augustine's own works matches the letters addressed to him and
   /// the editors' headings, not what he wrote. Words that named a *work* are
   /// not here, because titles are topics ("On Grace and Free Will") and the
-  /// question still wants them matched.
+  /// question still wants them matched. Those that named a Bible are, unless
+  /// the question also has them outside its name: "How does Noah Webster's
+  /// Bible tell of Noah?" is about Noah.
   final Set<String> nameWords;
 
   /// The people the question named as authors, and the works on the device
@@ -127,6 +736,12 @@ class RecognisedEntities {
   final List<String> authors;
   final Set<int> authorSourceIds;
 
+  /// The Bibles the question names, in its order: where a passage it cites is
+  /// taken from. Also one that names nobody's works to answer from, as in "what
+  /// did Luther say about Romans 3:28 in the Geneva Bible?", and not one it says
+  /// to leave out.
+  final List<int> bibles;
+
   const RecognisedEntities({
     this.sourceIds = const {},
     this.traditionIds = const {},
@@ -134,6 +749,7 @@ class RecognisedEntities {
     this.nameWords = const {},
     this.authors = const [],
     this.authorSourceIds = const {},
+    this.bibles = const [],
   });
 
   bool get isEmpty => sourceIds.isEmpty && traditionIds.isEmpty;
@@ -939,6 +1555,7 @@ class _Sentence {
                 w != 'of' && !EntityRecogniser._abouts.contains(w))) {
       return false;
     }
+    if (isKept && _isOrigin(name, previous)) return false;
     // "Does what Calvin says fit with what Luther says?"
     if (isKept &&
         isInner(previous) &&
@@ -949,6 +1566,39 @@ class _Sentence {
     }
     return !_isOtherSide(name, previous, isKept: isKept);
   }
+
+  /// Whether [name] is whom something of the one before it, [previous], is said
+  /// to come from: "Can Calvin's teaching on election be traced to Augustine?"
+  /// is as much about what Augustine taught. Not "What is Luther's view of the
+  /// works taken from Augustine?", nor "Can Calvin's letters be traced to
+  /// Luther's house?", which asks for nothing Luther taught.
+  bool _isOrigin(_Name name, _Name previous) {
+    final at = before(name);
+    final coming = EntityRecogniser._coming[word(at)];
+    if (coming == null || !has(previous)) return false;
+    if (isOwner(name) && !_ownsWords(name)) return false;
+    final put = before(previous);
+    if (EntityRecogniser._abouts.contains(word(put)) ||
+        EntityRecogniser._putting.contains(word(put)) &&
+            const {'what', 'which'}.contains(word(put - 1))) {
+      return false;
+    }
+    // Past "back", "directly" and "anything".
+    for (var verb = at - 1; verb >= previous.end && verb > at - 4; verb--) {
+      if (coming.contains(word(verb))) {
+        return !const {'that', 'which'}.contains(word(verb - 1));
+      }
+    }
+    return false;
+  }
+
+  /// "Augustine's", "Augustine's teaching", "Luther's Large Catechism", and not
+  /// "Luther's house".
+  bool _ownsWords(_Name name) =>
+      word(name.end).isEmpty ||
+      [name.end, name.end + 1].map(word).any((w) =>
+          EntityRecogniser._views.contains(w) ||
+          EntityRecogniser._kindsOfWork.contains(w));
 
   /// Whether [name] does something of their own, or is one more beside whoever
   /// came before [after], and so isn't what that one is asked about.
@@ -1217,6 +1867,12 @@ class EntityRecogniser {
   static const _minTokensNamingWork = 2;
   static const _minTitleFraction = 0.6;
 
+  /// Words of titles that a request uses for what it wants, whoever wrote it.
+  /// However rare among titles, one identifies none: "Can you give excerpts
+  /// from Clement of Rome?" had "excerpts" and "Clement" of the *Excerpts
+  /// (Eclogues)* of Clement of Alexandria. It still counts towards the title.
+  static const _askedFor = {'excerpts'};
+
   /// A token appearing in at most this many works is distinctive enough that
   /// matching it, *alongside at least one other token*, names the work even if
   /// the title is long.
@@ -1228,12 +1884,28 @@ class EntityRecogniser {
   /// the single-rare-token false positives ("saved", "virgin", "topics").
   static const _distinctiveWorkThreshold = 2;
 
+  /// Words that questions are put in, whatever they are about. They say
+  /// nothing of a title that has them too: "who" and "rich" of "Who was the
+  /// rich young ruler?" are not *Who is the Rich Man That Shall Be Saved?*
+  /// Not "will", which is a subject as well.
+  static const _ofQuestions = {
+    'are', 'can', 'could', 'did', 'does', 'had', 'has', 'have', 'how', 'must',
+    'not', 'shall', 'should', 'that', 'this', 'was', 'were', 'what', 'when',
+    'where', 'which', 'who', 'whom', 'whose', 'why', 'would',
+  };
+
   /// A question naming more works than this is naming a topic, not a work.
   static const _maxNamedWorks = 6;
 
   final Map<String, Set<int>> _sourceTokens;
   final Map<int, String> _sourceNames;
   final Map<int, int> _sourceTokenCounts;
+
+  /// Works whose title is itself a question, with the words of their authors.
+  /// Such a title shares its words with any question on its subject ("the rich
+  /// man and Lazarus"), so a rare one and another don't name it: most of the
+  /// title does, or a word of its author's name beside them.
+  final Map<int, Set<String>> _askedInTitle;
   final Map<String, int> _traditionTokens;
   final Map<int, String> _traditionNames;
 
@@ -1254,6 +1926,7 @@ class EntityRecogniser {
     this._sourceTokens,
     this._sourceNames,
     this._sourceTokenCounts,
+    this._askedInTitle,
     this._traditionTokens,
     this._traditionNames,
     this._traditionPhrases,
@@ -1394,6 +2067,29 @@ class EntityRecogniser {
     'debate', 'debated', 'influence', 'influenced',
     'influences', 'inspire', 'inspired', 'meet', 'met', 'shape', 'shaped',
     'shapes',
+  };
+
+  /// What something does that has its beginning in somebody, by the word that
+  /// leads on to them.
+  static const _coming = {
+    'from': {
+      'borrow', 'borrowed', 'borrows', 'came', 'come', 'comes', 'derive',
+      'derived', 'derives', 'descend', 'descended', 'descends', 'draw',
+      'drawn', 'draws', 'inherited', 'learned', 'learnt', 'originate',
+      'originated', 'originates', 'stem', 'stemmed', 'stems', 'taken',
+    },
+    'in': {
+      'begin', 'begins', 'grounded', 'originate', 'originated', 'originates',
+      'rooted',
+    },
+    'on': {
+      'based', 'build', 'builds', 'built', 'depend', 'depended', 'dependent',
+      'depends', 'draw', 'draws', 'drew', 'relied', 'relies', 'rely',
+    },
+    'to': {
+      'due', 'go', 'goes', 'indebted', 'owe', 'owed', 'owes', 'trace',
+      'traceable', 'traced', 'traces',
+    },
   };
 
   /// Words that ask politely, and those of "I would like to know".
@@ -1616,8 +2312,7 @@ class EntityRecogniser {
   ///    Augustine?".
   ///
   /// Where a sentence can be read both ways, it is read as naming one more.
-  Set<String>? _voices(String query) {
-    final sentences = _sentences(query);
+  Set<String>? _voices(List<_Sentence> sentences) {
     if (!sentences.any((s) => s.names.any((n) => n.author != null))) {
       return null;
     }
@@ -1649,14 +2344,34 @@ class EntityRecogniser {
     };
   }
 
+  /// The words of a question, by their places in it, that name whom it says to
+  /// leave out: "the Geneva Bible, not the King James".
+  static Set<int> _refused(List<_Sentence> sentences) {
+    final refused = <int>{};
+    var from = 0;
+    for (final sentence in sentences) {
+      final isLeft = sentences.length > 1 && sentence.leavesOut;
+      for (final name in sentence.names) {
+        if (!isLeft && !sentence.isExcluded(name)) continue;
+        for (var at = name.start; at < name.end; at++) {
+          refused.add(from + at);
+        }
+      }
+      from += sentence.words.length;
+    }
+    return refused;
+  }
+
   /// The sentences of [query], with whom each of them names.
-  List<_Sentence> _sentences(String query) {
+  List<_Sentence> _sentences(
+      String query, List<ScriptureReference> references) {
     final sentences = <_Sentence>[];
     var from = 0;
     void add(int to, {bool isQuestion = false}) {
-      final asked = _Asked(query.substring(from, to), isQuestion: isQuestion);
+      final text = query.substring(from, to);
+      final asked = _Asked(text, isQuestion: isQuestion);
       if (asked.words.isEmpty) return;
-      sentences.add(_Sentence(asked, _namedIn(asked.words)));
+      sentences.add(_Sentence(asked, _namedIn(_Typed(text, references))));
     }
 
     for (var at = 0; at < query.length; at++) {
@@ -1673,11 +2388,31 @@ class EntityRecogniser {
     return sentences;
   }
 
+  /// Those of [question] that aren't part of the name of one of [bibles]:
+  /// "Darby's Bible" asks for his Bible, and not for the rest of his works, and
+  /// "the John Nelson Darby translation" for no other John. Nor is "John 3:16"
+  /// any John's, where the library has only one.
+  List<_Naming> _namingsBeside(List<_Span> bibles, List<String> question) => [
+        for (final naming in _namings(question))
+          if (!(naming.end - naming.start == 1 &&
+                  naming.end < question.length &&
+                  _isNumber(question[naming.end]) &&
+                  _books.contains(question[naming.start])) &&
+              !bibles.any((span) =>
+              span.start <= naming.start &&
+              naming.end <= span.end &&
+              span.end - span.start > naming.end - naming.start))
+            naming,
+      ];
+
   /// The people, churches, works and Bibles [question] names, in its order.
-  List<_Name> _namedIn(List<String> question) {
-    final namings = _namings(question);
+  List<_Name> _namedIn(_Typed typed) {
+    final question = typed.words;
+    final bibles = [
+      for (final (_, spans) in _Bible.allNamedIn(_bibles, typed)) ...spans,
+    ];
+    final namings = _namingsBeside(bibles, question);
     final people = [for (final n in namings) if (n.isPerson) n];
-    final bibles = [for (final bible in _bibles) ...bible.namedIn(question)];
     final found = <_Name>[];
     for (var at = 0; at < question.length;) {
       final person = people.where((n) => n.start == at).firstOrNull;
@@ -1879,6 +2614,35 @@ class EntityRecogniser {
 
   static bool _isPlain(String word) => _plain(word) == word;
 
+  /// The books of the Bible, and what readers shorten them to.
+  static final _books = {for (final book in bibleBooks) ...book.aliases};
+
+  /// The words of those: "song" of "Song of Songs".
+  static final _bookWords = {
+    for (final book in _books)
+      for (final word in book.split(' '))
+        if (word != 'the' && word != 'of') word,
+  };
+
+  static bool _isNumber(String word) =>
+      word.isNotEmpty && word.codeUnits.every((c) => c >= 0x30 && c <= 0x39);
+
+  /// Whether a work with this [title] is a Bible.
+  static bool isBible(String? title) => _Bible.isOne(title);
+
+  /// The Bible with this [title] as a sentence names it: "the Darby
+  /// Translation", "Young's Literal Translation".
+  static String bibleName(String title) {
+    if (title.startsWith('The ') && !title.startsWith(_Bible._titlePrefix)) {
+      return 'the ${title.substring(4)}';
+    }
+    final name = title.startsWith(_Bible._titlePrefix)
+        ? title.substring(_Bible._titlePrefix.length)
+        : title;
+    // Its owner stands in place of the article.
+    return RegExp("^\\S+['\u2019]s ").hasMatch(name) ? name : 'the $name';
+  }
+
   static List<String> _tokenise(String text) => text
       .toLowerCase()
       .split(RegExp(r"[^a-z0-9']+"))
@@ -1910,6 +2674,7 @@ class EntityRecogniser {
     final sourceTokens = <String, Set<int>>{};
     final sourceNames = <int, String>{};
     final sourceTokenCounts = <int, int>{};
+    final askedInTitle = <int, Set<String>>{};
 
     for (final row in sources) {
       final id = row['id'] as int;
@@ -1918,6 +2683,9 @@ class EntityRecogniser {
 
       sourceNames[id] = title;
       if (_Bible.isOne(title)) continue;
+      if (title.trimRight().endsWith('?')) {
+        askedInTitle[id] = _tokenise(author).toSet();
+      }
       final tokens = {..._tokenise(title), ..._tokenise(author)};
       sourceTokenCounts[id] = tokens.length;
       for (final token in tokens) {
@@ -2014,6 +2782,7 @@ class EntityRecogniser {
       sourceTokens,
       sourceNames,
       sourceTokenCounts,
+      askedInTitle,
       traditionTokens,
       traditionNames,
       traditionPhrases,
@@ -2036,25 +2805,30 @@ class EntityRecogniser {
   /// The works whose titles and authors [tokens] use enough of.
   Set<int> _worksNamedBy(Iterable<String> tokens) {
     final hits = <int, int>{};
+    final telling = <int, int>{};
     final withDistinctive = <int>{};
     for (final token in tokens) {
       final candidates = _sourceTokens[token];
       if (candidates == null) continue;
-      if (candidates.length <= _distinctiveWorkThreshold) {
+      if (candidates.length <= _distinctiveWorkThreshold && !_askedFor.contains(token)) {
         withDistinctive.addAll(candidates);
       }
+      final isTelling = !_ofQuestions.contains(token);
       for (final id in candidates) {
         hits[id] = (hits[id] ?? 0) + 1;
+        if (isTelling) telling[id] = (telling[id] ?? 0) + 1;
       }
     }
 
     final named = <int>{};
     for (final entry in hits.entries) {
       final total = _sourceTokenCounts[entry.key] ?? 0;
-      if (total == 0 || entry.value < _minTokensNamingWork) continue;
-      if (entry.value >= total ||
-          entry.value >= total * _minTitleFraction ||
-          withDistinctive.contains(entry.key)) {
+      if (total == 0 || (telling[entry.key] ?? 0) < _minTokensNamingWork) {
+        continue;
+      }
+      if (entry.value >= total * _minTitleFraction ||
+          withDistinctive.contains(entry.key) &&
+              (_askedInTitle[entry.key]?.any(tokens.contains) ?? true)) {
         named.add(entry.key);
       }
     }
@@ -2070,6 +2844,33 @@ class EntityRecogniser {
           _sourceTokens.containsKey(token) ? token : _plain(token),
       };
 
+  /// [query] without the Bible it names and the words that joined them, so that
+  /// "Romans 3:28 in the Geneva Bible" is left as "Romans 3:28". Null where it
+  /// names none.
+  String? withoutBible(String query) {
+    final typed = _Typed(query, ScriptureReference.findAll(query));
+    final spans = [
+      for (final (_, spans) in _Bible.allNamedIn(_bibles, typed)) ...spans,
+    ];
+    if (spans.isEmpty || typed.at.isEmpty) return null;
+    final kept = StringBuffer();
+    var from = 0;
+    for (var at = 0; at < typed.words.length; at++) {
+      if (!spans.any((span) => span.start <= at && at < span.end)) continue;
+      kept
+        ..write(query.substring(from, typed.at[at].start))
+        ..write(' ');
+      from = typed.at[at].end;
+    }
+    kept.write(query.substring(from));
+    return kept.toString().replaceAll(_besideBible, '');
+  }
+
+  static final _besideBible = RegExp(
+      '^(?:[\\s,;:()\\[\\]\u2013\u2014-]|(?:according to|and|from|in|the)\\b)+|'
+      '(?:[\\s,;:()\\[\\]\u2013\u2014-]|\\b(?:according to|and|from|in|the))+\$',
+      caseSensitive: false);
+
   /// Resolve whatever [query] names. Returns empty when it names nothing,
   /// which is the common case and must stay cheap.
   RecognisedEntities recognise(String query) {
@@ -2082,10 +2883,25 @@ class EntityRecogniser {
 
     // Whose answer the question wants, when it names a person. Everything else
     // it seems to name is then its subject, and brings nobody else's works in.
-    final words = _questionWords(query);
-    final namings = _namings(words);
-    final bibles = [for (final bible in _bibles) (bible, bible.namedIn(words))];
-    final voices = _voices(query);
+    final references = ScriptureReference.findAll(query);
+    final typed = _Typed(query, references);
+    final words = typed.words;
+    final sentences = _sentences(query, references);
+    final voices = _voices(sentences);
+    final bibles = _Bible.allNamedIn(_bibles, typed);
+    final namings =
+        _namingsBeside([for (final (_, spans) in bibles) ...spans], words);
+    final about = _Bible.askedAbout(
+        typed, [for (final (_, spans) in bibles) ...spans]);
+    // Those it says to leave out. Where that is every one it names, "not" may
+    // only ask after them.
+    final refusedWords = _refused(sentences);
+    bool isRefused(_Span span) => [
+          for (var at = span.start; at < span.end; at++) at,
+        ].any(refusedWords.contains);
+    final refusesAll = bibles.every((named) => named.$2.every(isRefused));
+    bool isKept(_Span span) =>
+        !isRefused(span) || refusesAll && _Bible.isAskedAfter(typed, span);
     bool isVoice(String token) => voices == null || voices.contains(token);
 
     // A name given in full wins its words: "Eastern Catholic" is one
@@ -2133,18 +2949,43 @@ class EntityRecogniser {
         authorSourceIds.addAll(_authorSources[author]!);
       }
     }
-    for (final (bible, spans) in bibles) {
-      final named = {
+    // The words of a Bible's name have done their work, but not where they are
+    // said of something else as well.
+    final outside = {
+      for (var i = 0; i < words.length; i++)
+        if (!bibles.any((named) =>
+            named.$2.any((span) => span.start <= i && i < span.end)))
+          typed.plain[i],
+    };
+    final cited = <(int, int)>[];
+    for (final (bible, named) in bibles) {
+      final spans = [
+        for (final span in named)
+          if (!about.contains(span)) span,
+      ];
+      final kept = [
         for (final span in spans)
-          if (words.sublist(span.start, span.end).every(isVoice))
-            for (final word in words.sublist(span.start, span.end))
-              ...[word, _plain(word)].where(tokens.contains),
-      };
-      if (named.isEmpty) continue;
-      if (bible.credited) nameWords.addAll(named);
+          if (isKept(span)) span,
+      ];
+      final answering = [
+        for (final span in kept)
+          if (words.sublist(span.start, span.end).every(isVoice)) span,
+      ];
+      for (final span in spans) {
+        if (kept.contains(span) && !answering.contains(span)) continue;
+        for (var at = span.start; at < span.end; at++) {
+          if (outside.contains(typed.plain[at])) continue;
+          nameWords.addAll([words[at], typed.plain[at]]);
+        }
+      }
+      if (kept.isNotEmpty) cited.add((kept.first.start, bible.id));
+      if (answering.isEmpty) continue;
       sourceIds.add(bible.id);
       labels.add(_sourceNames[bible.id]!);
     }
+    cited.sort((a, b) =>
+        a.$1 != b.$1 ? a.$1.compareTo(b.$1) : a.$2.compareTo(b.$2));
+    final cites = [for (final (_, id) in cited) id];
     final namedAuthor = sourceIds.isNotEmpty;
 
     // Then individual works. Score each candidate by how much of its identity
@@ -2180,6 +3021,7 @@ class EntityRecogniser {
         nameWords: nameWords,
         authors: authors,
         authorSourceIds: authorSourceIds,
+        bibles: cites,
       );
     }
 
@@ -2195,6 +3037,7 @@ class EntityRecogniser {
       nameWords: nameWords,
       authors: authors,
       authorSourceIds: authorSourceIds,
+      bibles: cites,
     );
   }
 }

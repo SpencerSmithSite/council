@@ -8,13 +8,6 @@ import AppKit
 typealias PlatformColor = NSColor
 #endif
 
-extension NSAttributedString.Key {
-    /// The index of the `PassageSegment` a run of passage text belongs to.
-    /// Carried on the verse number and the words, not on the separators, so a
-    /// tap between two verses selects neither.
-    static let councilSegment = NSAttributedString.Key("CouncilPassageSegment")
-}
-
 /// The mark a search's words carry wherever they're shown: in passage text,
 /// in a section's title in the reader, and in a result's title in Search.
 enum FindMarks {
@@ -43,12 +36,25 @@ enum FindMarks {
     }
 }
 
+/// What sets a chapter of the Bible as a page of a book: where its paragraphs
+/// and lines of poetry begin, and the numeral let into its text.
+struct BiblePage: Equatable {
+    /// The unit's content, which the layout's breaks were made for.
+    var content: String
+    /// Nil for a Bible the app has no layout for: one paragraph.
+    var layout: ChapterLayout?
+    /// Nil where the chapter's name stands above it, or it has none here.
+    var numeral: DroppedNumeral?
+}
+
 /// Everything that decides how a passage is drawn, as one value, so the text
 /// view can tell what changed since it last drew and redo only that: new text
 /// or type means a new attributed string and a new layout; a new selection or
 /// new highlights only repaint backgrounds.
 struct PassageRendering: Equatable {
     var passage: SegmentedPassage
+    /// The Scripture cited in it that a tap opens, drawn in the accent.
+    var proofs: [ProofText] = []
     var highlights: [Highlight]
     var selected: Set<Int>
     var typography: ReaderTypography
@@ -63,6 +69,8 @@ struct PassageRendering: Equatable {
     var anchor: Range<Int>?
     /// The words read-aloud is saying, as offsets into the unit's content.
     var speaking: Range<Int>?
+    /// Set for a chapter of the Bible.
+    var page: BiblePage?
 
     /// The parts that change the text's layout. Selection and highlights are
     /// left out: they are painted, never laid out.
@@ -72,11 +80,12 @@ struct PassageRendering: Equatable {
         var dynamicType: DynamicTypeSize
         var textColor: PlatformColor
         var accent: PlatformColor
+        var page: BiblePage?
     }
 
     var metrics: Metrics {
         Metrics(passage: passage, typography: typography, dynamicType: dynamicType,
-                textColor: textColor, accent: accent)
+                textColor: textColor, accent: accent, page: page)
     }
 
     /// The selection wash: the accent at 20% (32% in dark), as Flutter's
@@ -120,7 +129,7 @@ struct PassageRendering: Equatable {
 /// together with a space and prose keeps a blank line between paragraphs;
 /// a verse's number goes in front of it, small, bold and in the accent colour,
 /// and belongs to the segment, so tapping the number picks the verse and a
-/// highlight colours it too.
+/// highlight colours it too. A chapter of the Bible is set by `ChapterPage`.
 struct PassageLayout {
     let string: NSAttributedString
     /// Each segment's range in `string`, number included, in UTF-16 units
@@ -129,6 +138,17 @@ struct PassageLayout {
 
     init(_ metrics: PassageRendering.Metrics) {
         let typography = metrics.typography
+        if let page = metrics.page, metrics.passage.kind == .verse {
+            let chapter = ChapterPage(metrics.passage,
+                                      blocks: PageBlock.blocks(of: metrics.passage, content: page.content,
+                                                               layout: page.layout),
+                                      type: typography.chapterType(metrics.dynamicType, text: metrics.textColor,
+                                                                   accent: metrics.accent),
+                                      hasNumeral: page.numeral != nil)
+            self.string = chapter.string
+            self.ranges = chapter.ranges
+            return
+        }
         let body = typography.bodyFont(metrics.dynamicType)
         let numberFont = ReaderTypography.platformFont(typography.font, size: body.pointSize * 0.72, bold: true)
 
@@ -202,11 +222,20 @@ struct PassageLayout {
 
     /// What VoiceOver says for a segment: "verse 4. In the beginning…" for a
     /// numbered one, as Flutter's `semanticsLabel`, and the words alone for
-    /// prose, where a segment has no name.
-    static func accessibilityLabel(_ segment: PassageSegment, in passage: SegmentedPassage) -> String {
-        guard let number = segment.number else { return segment.text }
-        return "\(passage.noun(1)) \(number). \(segment.text)"
+    /// prose, where a segment has no name. The Scripture it cites is said in
+    /// full, "Romans 3:28" for "Rom. iii. 28".
+    static func accessibilityLabel(_ segment: PassageSegment, in passage: SegmentedPassage,
+                                   proofs: [ProofText]) -> String {
+        let words = proofs.isEmpty ? segment.text : ProofTexts.spoken(segment, proofs: proofs)
+        guard let number = segment.number else { return words }
+        return "\(passage.noun(1)) \(number). \(words)"
     }
+}
+
+/// A citation, and where it is in the laid-out string.
+struct ProofPlace {
+    let proof: ProofText
+    let range: NSRange
 }
 
 // MARK: - TextKit 2 geometry
@@ -299,6 +328,21 @@ enum PassageGeometry {
         return rects
     }
 
+    /// Draws the Scripture `rendering`'s passage cites in the accent, and says
+    /// where each citation is in the laid-out string. One that a sentence's
+    /// end runs through ("Rom. XII. 3") is in two pieces.
+    static func paintProofs(_ string: NSMutableAttributedString, ranges: [NSRange],
+                            rendering: PassageRendering) -> [ProofPlace] {
+        rendering.proofs.flatMap { proof in
+            PassageLayout.displayRanges(ofContent: proof.start..<proof.end, passage: rendering.passage, ranges: ranges)
+                .filter { NSMaxRange($0) <= string.length }
+                .map { range -> ProofPlace in
+                    string.addAttribute(.foregroundColor, value: rendering.accent, range: range)
+                    return ProofPlace(proof: proof, range: range)
+                }
+        }
+    }
+
     /// Paints `rendering`'s backgrounds (selection wash, highlights, the
     /// read-aloud mark, then search marks over them) into `storage`, in
     /// place, replacing any painted before.
@@ -316,6 +360,9 @@ enum PassageGeometry {
             let range = ranges[segment.index]
             guard let colour = rendering.background(for: segment), NSMaxRange(range) <= storage.length else { continue }
             storage.addAttribute(.backgroundColor, value: colour, range: range)
+        }
+        storage.enumerateAttribute(.councilUnpainted, in: whole) { unpainted, range, _ in
+            if unpainted != nil { storage.removeAttribute(.backgroundColor, range: range) }
         }
         if let speaking = rendering.speaking,
            let range = PassageLayout.displayRange(ofContent: speaking, passage: rendering.passage, ranges: ranges),

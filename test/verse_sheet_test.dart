@@ -159,6 +159,55 @@ void main() {
     expect(find.text('On another verse'), findsNothing);
   });
 
+  testWidgets('a psalm the Greek way has its own commentary', (tester) async {
+    await tester.runAsync(() async {
+      await work(1, 'On the shepherd', 0);
+      await work(2, 'On the cross', 0);
+      await refs.execute('UPDATE passage_refs SET chapter = 19023, '
+          'first = 1, last = 3 WHERE unit_id = 100');
+      await refs.execute('UPDATE passage_refs SET chapter = 19022, '
+          'first = 1, last = 3 WHERE unit_id = 200');
+    });
+    for (final slug in [
+      'the-holy-bible-douay-rheims-challoner-revision',
+      'the-septuagint-brenton-s-english-translation',
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester,
+          verse: const VerseKey(19, 22, 1), numbers: VerseNumbers.of(slug)!);
+      expect(find.text('Psalm 22:1'), findsOneWidget);
+      expect(
+          find.text('Psalm 23:1 in the King James Version'), findsOneWidget);
+      expect(find.text('On the shepherd'), findsOneWidget);
+      expect(find.text('On the cross'), findsNothing);
+    }
+  });
+
+  testWidgets('a title, and a verse the King James has not got, say so',
+      (tester) async {
+    await tester.runAsync(() async {
+      await work(1, 'On the whole psalm', 0);
+      await work(2, 'On the furnace', 0);
+      await refs.execute('UPDATE passage_refs SET chapter = 19051, '
+          'first = 0, last = 0 WHERE unit_id = 100');
+      await refs.execute('UPDATE passage_refs SET chapter = 27003, '
+          'first = 24, last = 24 WHERE unit_id = 200');
+    });
+    final douay =
+        VerseNumbers.of('the-holy-bible-douay-rheims-challoner-revision')!;
+    await pump(tester, verse: const VerseKey(19, 50, 1), numbers: douay);
+    expect(find.text('The title of Psalm 51 in the King James Version'),
+        findsOneWidget);
+    expect(find.text('On the whole psalm'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await pump(tester, verse: const VerseKey(27, 3, 24), numbers: douay);
+    expect(find.text('Not in the King James Version'), findsOneWidget);
+    expect(find.text('On the furnace'), findsNothing);
+    expect(find.textContaining('Nothing in the works you have downloaded'),
+        findsOneWidget);
+  });
+
   testWidgets('a long group is cut until asked for', (tester) async {
     await tester.runAsync(() async {
       for (var i = 1; i <= 7; i++) {

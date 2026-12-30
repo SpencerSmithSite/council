@@ -2,9 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../reader/bible_layout.dart';
 import '../reader/passage_reader.dart';
 import '../services/database_service.dart';
+import '../services/proof_passages.dart';
+import '../services/proof_texts.dart';
 import '../services/bookmark_service.dart';
+import '../services/search/library_author.dart';
+import '../services/search/library_scope.dart';
+import '../theme/floating_controls.dart';
+import 'author_screen.dart';
 import 'source_reader_screen.dart';
 
 class ContentDetailScreen extends StatefulWidget {
@@ -24,9 +31,17 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
   List<Map<String, dynamic>>? _tags;
   bool _isLoading = true;
 
+  /// How the work cites Scripture, so that its proof texts open.
+  ProofTextStyle? _proofTexts;
+
   /// The library couldn't be read, which says nothing about the passage.
   bool _failed = false;
   bool _isBookmarked = false;
+
+  /// Whether the passage is a chapter of a Bible, set as the reader sets one,
+  /// and that Bible's layout.
+  bool _isBible = false;
+  BibleLayout? _layout;
   
   late final BookmarkService _bookmarkService;
   
@@ -57,6 +72,7 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
       tags = content == null
           ? const []
           : await dbService.getTagsForContent(widget.contentId);
+      _proofTexts = await _citing(dbService, content?['source_id'] as int?);
     } catch (e) {
       debugPrint('[detail] could not read passage ${widget.contentId}: $e');
       if (mounted) {
@@ -76,8 +92,20 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
       return;
     }
 
+    String? slug;
+    try {
+      if (content['source_id'] case final int source) {
+        slug = await dbService.bibleSlug(source);
+      }
+    } catch (e) {
+      debugPrint('[detail] the passage is shown without its layout: $e');
+    }
+    final layout = slug == null ? null : await BibleLayout.load(slug);
+
     if (!mounted) return;
     setState(() {
+      _isBible = slug != null;
+      _layout = layout;
       _singleContent = content;
       _tags = tags;
       _isLoading = false;
@@ -85,6 +113,17 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
     _checkBookmarkStatus();
   }
   
+  /// Null where they don't, or where that can't be read: the passage can.
+  static Future<ProofTextStyle?> _citing(DatabaseService db, int? work) async {
+    if (work == null) return null;
+    try {
+      return await db.proofTextStyle(work);
+    } catch (e) {
+      debugPrint('[detail] the proof texts of $work do not open: $e');
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -212,9 +251,22 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
 
           if (content['source_id'] is int) ...[
             const SizedBox(height: 8),
-            _ReadInContext(
+            _WayOut(
+              icon: Icons.menu_book_outlined,
+              label: 'Read in context',
               onTap: () => _openInSource(content['source_id'] as int,
                   content['source_title'] as String?),
+            ),
+          ],
+          if (LibraryAuthor.pageName(LibraryScope.writerOf(
+                  content['source_id'] as int?,
+                  content['source_author'] as String?))
+              case final author?) ...[
+            const SizedBox(height: 8),
+            _WayOut(
+              icon: AppIcons.scopeAuthor,
+              label: 'Works by $author',
+              onTap: () => openAuthor(context, author),
             ),
           ],
 
@@ -229,9 +281,13 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
               child: PassageReader(
                 key: ValueKey(widget.contentId),
                 contentUnitId: widget.contentId,
+                proofTexts: _proofTexts,
                 content: text,
                 unitTitle: title.isNotEmpty ? title : null,
                 sourceTitle: content['source_title'] as String?,
+                // A chapter only: 1 Enoch's have no book's name or number.
+                biblePage: _isBible && ChapterOpening.of(title as String?) != null,
+                layout: _layout?.chapter(title as String?),
                 style: Theme.of(context)
                     .textTheme
                     .bodyLarge
@@ -381,17 +437,21 @@ Shared from Council app'''.trim();
   }
 }
 
-/// The way out of the citation and into the work it was taken from.
+/// A way out of the citation: into the work it was taken from, or to the
+/// author's other works.
 ///
-/// Sits directly under the provenance card because it answers the question
+/// The first sits directly under the provenance card because it answers the question
 /// that card raises: having been told where a passage comes from, the next
 /// thing wanted is to see it there. Deliberately an ordinary tappable row and
 /// not a link on the source's name — the name in the card is being read as
 /// evidence, and evidence that moves when touched is harder to read.
-class _ReadInContext extends StatelessWidget {
+class _WayOut extends StatelessWidget {
+  final IconData icon;
+  final String label;
   final VoidCallback onTap;
 
-  const _ReadInContext({required this.onTap});
+  const _WayOut(
+      {required this.icon, required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -407,11 +467,11 @@ class _ReadInContext extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: Row(
             children: [
-              Icon(Icons.menu_book_outlined, size: 18, color: scheme.primary),
+              Icon(icon, size: 18, color: scheme.primary),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Read in context',
+                  label,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: scheme.primary,

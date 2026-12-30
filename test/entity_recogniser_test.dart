@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:council/src/services/database_service.dart';
 import 'package:council/src/services/search/entity_recogniser.dart';
 
 /// Fixtures mirroring the shape of the real corpus: an author with many works,
@@ -132,7 +136,133 @@ void main() {
     });
   });
 
+  group('a title that is a question', () {
+    final library = EntityRecogniser.build(
+      sources: const [
+        {'id': 1, 'title': 'Who is the Rich Man That Shall Be Saved?',
+         'author': 'Clement of Alexandria'},
+        {'id': 2, 'title': 'First Epistle', 'author': 'Clement of Rome'},
+        {'id': 3, 'title': 'No One Can Harm the Man Who Does Not Injure Himself',
+         'author': 'John Chrysostom'},
+        {'id': 4, 'title': 'Concerning Free Will', 'author': 'Methodius'},
+        // A second John, as in the library, so that "John" names nobody.
+        {'id': 5, 'title': 'Institutes of the Christian Religion',
+         'author': 'John Calvin'},
+      ],
+      traditions: const [],
+    );
+
+    test('is not named by another question on its subject', () {
+      for (final question in [
+        'Who was the rich young ruler?',
+        'What does the parable of the rich man and Lazarus mean?',
+        'What must a rich man do to be saved?',
+        'How shall a man be saved?',
+      ]) {
+        expect(library.recognise(question).sourceIds, isEmpty,
+            reason: question);
+      }
+    });
+
+    test('is named by most of its words, or some and its author', () {
+      for (final question in [
+        'Who is the Rich Man That Shall Be Saved?',
+        "Summarise Clement's Rich Man",
+        'Did Clement think a rich man can be saved?',
+      ]) {
+        expect(library.recognise(question).sourceIds, {1}, reason: question);
+      }
+    });
+
+    test('nor is any title named by the words a question is put in', () {
+      for (final question in [
+        'What does John not say about grace?',
+        'What does John say about grace?',
+        'Who can harm the church?',
+        'What does it mean to be a man?',
+      ]) {
+        expect(library.recognise(question).sourceIds, isEmpty,
+            reason: question);
+      }
+      expect(library.recognise('Concerning Free Will').sourceIds, {4});
+    });
+  });
+
   group('false positives', () {
+    test('a question about prophecy does not name Clement\'s Eclogues', () {
+      // Titled "Excerpts (Prophetic Eclogues)", the work was named by "prophetic"
+      // and the "Alexandria" of its author, and Ask looked nowhere else. The
+      // title comes from tools/data/newadvent_credits.json.
+      EntityRecogniser titled(String title) => EntityRecogniser.build(
+            sources: [
+              {'id': 1, 'title': title, 'author': 'Clement of Alexandria'},
+              {'id': 2, 'title': 'The Instructor', 'author': 'Clement of Alexandria'},
+              {'id': 3, 'title': 'First Epistle', 'author': 'Clement of Rome'},
+              {'id': 4, 'title': 'Catholic Epistle', 'author': 'Alexander of Alexandria'},
+              {'id': 5, 'title': 'Canonical Epistle', 'author': 'Peter of Alexandria'},
+            ],
+            traditions: const [],
+          );
+      const question = 'Did the church at Alexandria accept prophetic books?';
+      final credits =
+          jsonDecode(File('tools/data/newadvent_credits.json').readAsStringSync());
+      final title = (credits['corrected'] as List)
+          .firstWhere((entry) => entry['id'] == '0802')['now']['title'] as String;
+
+      expect(titled('Excerpts (Prophetic Eclogues)').recognise(question).sourceIds, {1});
+      expect(titled(title).recognise(question).sourceIds, isEmpty);
+      expect(titled(title).recognise("What do Clement's Eclogues say of fire?").sourceIds,
+          contains(1));
+    });
+
+    test('a request for excerpts does not name the Excerpts', () {
+      // Against every work the library has, with the credit as it is corrected.
+      final entry = (jsonDecode(File('tools/data/newadvent_credits.json')
+              .readAsStringSync())['corrected'] as List)
+          .firstWhere((entry) => entry['id'] == '0802');
+      final was = entry['was'], now = entry['now'];
+      final fragments = jsonDecode(File('assets/pack_catalogue.json')
+          .readAsStringSync())['fragments'] as Map<String, dynamic>;
+      final sources = <Map<String, Object?>>[];
+      for (final fragment in fragments.values) {
+        for (final work in fragment['works'] as List) {
+          final isIt = work['title'] == was['title'] && work['author'] == was['author'];
+          sources.add({
+            'id': sources.length + 1,
+            'title': isIt ? now['title'] : work['title'],
+            'author': isIt ? now['author'] : work['author'],
+          });
+        }
+      }
+      int idOf(String title, String author) => sources.singleWhere(
+          (s) => s['title'] == title && s['author'] == author)['id'] as int;
+      final excerpts = idOf(now['title'] as String, now['author'] as String);
+      final library =
+          EntityRecogniser.build(sources: sources, traditions: const []);
+
+      final roman = library
+          .recognise('Can you give excerpts from Clement of Rome about baptism?')
+          .sourceIds;
+      expect(roman, contains(idOf('First Epistle', 'Clement of Rome')));
+      expect(roman, isNot(contains(excerpts)));
+      for (final question in [
+        'Show excerpts from the prophetic Scriptures about baptism',
+        'Show me excerpts from the bishops of Alexandria',
+        'Find excerpts from Peter of Alexandria on repentance',
+        'Excerpts from the letter of Clement to the Corinthians',
+      ]) {
+        expect(library.recognise(question).sourceIds, isNot(contains(excerpts)),
+            reason: question);
+      }
+      for (final question in [
+        "What do Clement's Eclogues say of fire?",
+        'Summarise the Excerpts (Eclogues) of Clement of Alexandria',
+      ]) {
+        expect(library.recognise(question).sourceIds, contains(excerpts),
+            reason: question);
+      }
+    });
+
     // These are the cases that made a rare-token rule untenable: each word is
     // rare among titles while being ordinary theological vocabulary.
     test('a topical question does not scope to a similarly-worded title', () {
@@ -3652,6 +3782,61 @@ void main() {
           <int>{}
         ),
         (
+          "Can Calvin's teaching on election be traced to Augustine?",
+          {3, 4, 16},
+          <int>{}
+        ),
+        (
+          "Does Luther's view of grace come from Augustine?",
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "Does Luther's view of the law go back to Augustine?",
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "How much does Luther's view of grace depend on Augustine?",
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "Can Calvin's teaching on election be traced to Augustine's teaching?",
+          {3, 4, 16},
+          <int>{}
+        ),
+        (
+          "Does Luther's view of grace come from Augustine's?",
+          {1, 2, 3, 4},
+          <int>{}
+        ),
+        (
+          "Does Calvin's view of prayer come from Luther's Large Catechism?",
+          {1, 2, 16},
+          <int>{}
+        ),
+        (
+          "Can Calvin’s letters be traced to Luther’s house?",
+          {16},
+          <int>{}
+        ),
+        (
+          "Can Calvin's visit to Basel be traced to Luther's trial?",
+          {16},
+          <int>{}
+        ),
+        (
+          "What is Luther's view of the works taken from Augustine?",
+          {1, 2},
+          <int>{}
+        ),
+        (
+          "What does Luther's catechism say about teaching that comes from Augustine?",
+          {1, 2},
+          <int>{}
+        ),
+        (
           "What would Calvin have thought of Luther's hymns?",
           {16},
           <int>{}
@@ -4534,6 +4719,13 @@ void main() {
         'Who was James, and which king killed him?',
         'Is the English Bible a good translation?',
         'What is the standard for an elder?',
+        'Who was the first king in the Bible?',
+        'Who was the last king? Bible names are hard.',
+        'Is the Bible for the young, literal or not?',
+        'What did Calvin preach in Geneva? Bible study matters.',
+        'What is the American standard of preaching?',
+        "What does Webster's dictionary say about grace?",
+        'What does the New King James Version say about grace?',
       ]) {
         for (final library in libraries) {
           expect(library.recognise(question).isEmpty, isTrue, reason: question);
@@ -4580,8 +4772,25 @@ void main() {
       expect(library.recognise('What did Noah Webster say of the ark?').nameWords,
           {'noah', 'webster'});
       expect(library.recognise('the ark in Webster').nameWords, {'webster'});
-      expect(
-          library.recognise('grace in the King James Bible').nameWords, isEmpty);
+      expect(library.recognise('grace in the King James Bible').nameWords,
+          {'king', 'james', 'bible'});
+    });
+
+    test('and the subject of the question still is', () {
+      final library = of(all);
+      const left = {
+        "Is Noah in Webster's Bible?": ['Noah'],
+        "Where is Noah in Noah Webster's Bible?": ['Noah', 'Noah'],
+        'Is Noah in the Geneva Bible?': ['Noah'],
+        'Does the King James Bible name a king?': ['King', 'name', 'king'],
+        "Is faith in Young's Literal Translation?": ['faith'],
+      };
+      for (final MapEntry(key: question, value: words) in left.entries) {
+        for (final typed in [question, question.replaceAll("'", '\u2019')]) {
+          expect(DatabaseService.scopedTerms(typed, library.recognise(typed)),
+              words, reason: typed);
+        }
+      }
     });
 
     test('a translator with other works is still their author', () {
@@ -4591,6 +4800,8 @@ void main() {
         {'id': 6, 'title': 'Sermons', 'author': 'Daniel Webster'},
       ]);
       expect(library.recognise('What did Darby say?').sourceIds, {5, 1802});
+      // His Bible, and not the rest of his works.
+      expect(library.recognise("What does Darby's Bible say?").sourceIds, {1802});
       // Two Websters now, so the surname alone is the other one's.
       expect(library.recognise('What did Webster say?').sourceIds, {6});
     });

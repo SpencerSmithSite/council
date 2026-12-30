@@ -24,6 +24,14 @@ final class WindowRouter {
     /// An author or work to search within (the shelf's "Search Within…").
     var pendingSearchScope: LibraryScope?
 
+    /// A search with its words already typed, kept to an author or work (an
+    /// author's page). The Search tab, with its results.
+    var pendingScopedSearch: ScopedSearch?
+
+    /// Somewhere for the Library's own stack to go: an author's page, from a
+    /// shelf row's menu, which has no link of its own to follow.
+    var pendingLibraryRoute: ReadingRoute?
+
     /// Something for the Ask tab: ask about a passage (the reader's Ask),
     /// continue a conversation (Chat History), or start afresh (File ▸ New
     /// Conversation). `RootView` switches to the Ask tab and hands it on to
@@ -44,6 +52,14 @@ final class WindowRouter {
 
     func search(within scope: LibraryScope) {
         pendingSearchScope = scope
+    }
+
+    func search(_ text: String, within scope: LibraryScope) {
+        pendingScopedSearch = ScopedSearch(text: text, scope: scope)
+    }
+
+    func openInLibrary(_ route: ReadingRoute) {
+        pendingLibraryRoute = route
     }
 
     /// The shelf's "Ask Within…": the Ask tab, its answers kept inside
@@ -73,6 +89,49 @@ final class WindowRouter {
     func newConversation() {
         pendingAsk = AskRequest(.newConversation)
     }
+}
+
+extension View {
+    /// For a sheet a reader can open works and authors in: what they ask for
+    /// there (a passage's Ask, a search from an author's page) is the
+    /// window's to carry out, but behind the sheet, so the sheet closes first.
+    ///
+    /// Goes on the sheet's own stack. A sheet over another passes the request
+    /// to that one, which closes in turn.
+    func closesForWindowRequests() -> some View {
+        modifier(ClosesForWindowRequests())
+    }
+}
+
+private struct ClosesForWindowRequests: ViewModifier {
+    /// The window's, or that of the sheet this one is over.
+    @Environment(WindowRouter.self) private var router: WindowRouter?
+    @Environment(\.dismiss) private var dismiss
+    @State private var requests = WindowRouter()
+
+    func body(content: Content) -> some View {
+        content
+            .environment(requests)
+            .onChange(of: requests.pendingAsk) { _, request in
+                guard let request else { return }
+                requests.pendingAsk = nil
+                dismiss()
+                router?.pendingAsk = request
+            }
+            .onChange(of: requests.pendingScopedSearch) { _, search in
+                guard let search else { return }
+                requests.pendingScopedSearch = nil
+                dismiss()
+                router?.pendingScopedSearch = search
+            }
+    }
+}
+
+/// Words to look for, and the author or work to look in
+/// (`WindowRouter.pendingScopedSearch`).
+struct ScopedSearch: Equatable {
+    let text: String
+    let scope: LibraryScope
 }
 
 /// A request for the Ask tab from another screen (`WindowRouter.pendingAsk`).

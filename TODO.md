@@ -26,13 +26,16 @@ holding text, across all seven branches** · 54 fragments, 308.7 MB published ·
 all three audits clean except the three noted at the bottom.*
 
 *Two version numbers, and they are not the same one. `CORPUS_VERSION` is
-**16** — the stamp on the bundled database, which the app compares against its
+**17**, raised from 16 with 2026.12.29 — the stamp on the bundled database, which the app compares against its
 own to decide whether to unpack a fresh copy; it moves only when the bundled
 file changes, which means only with a release. The corpus **build** numbers
 that appear in prose below (v15, v16, v17) count rebuilds of the content and
-have never been the same sequence. `idSpace` is **2**, which is what actually
-decides whether published packs install into an app already in the field — see
-*Id space 2* below for why it moved when no id did.*
+have never been the same sequence. `idSpace` is **5**, which is what actually
+decides whether published packs install into an app already in the field. It
+moved to 5 because corpus-v24 corrects the text of published works in place and
+moves one to Clement of Alexandria's pack; `DatabaseService.idSpace` gives the
+reason for each space, and *Id space 2* below tells how a space can move when no
+id does.*
 
 ---
 
@@ -1150,6 +1153,19 @@ python3 tools/build_scripture_index.py --db assets/theology.db --write
 The bundled core (`assets/theology.db.gz`) is inside the binary, so a change to
 it always needs a release regardless — bump `DatabaseService.corpusVersion`.
 
+**Then the Bibles' layout**, `assets/layout/`, after a new Bible or a
+correction to one: where its paragraphs and lines of poetry begin, a file to a
+Bible, shipped inside the apps like the verse index. It is read out of the
+edition's own USFM (for the King James, whose source marks none, out of the
+Cambridge Paragraph Bible's) and matched to the text, and changes nothing in
+the text:
+
+```bash
+python3 tools/build_bible_layout.py build           # report
+python3 tools/build_bible_layout.py build --write
+python3 tools/build_bible_layout.py check
+```
+
 **A correction to text already in the corpus** goes through
 `tools/correct_in_place.py` instead of the loader, after re-parsing:
 
@@ -2010,7 +2026,42 @@ Sources that would feed these are in SOURCES.md, under *Candidate sources*.
 
 - **Tap a verse to see where the library cites it.** [#243](https://github.com/SpencerSmithSite/council/issues/243)
 
-- **Proof texts that open.** [#244](https://github.com/SpencerSmithSite/council/issues/244)
+- [x] **Proof texts that open.** [#244](https://github.com/SpencerSmithSite/council/issues/244)
+      A tap on a citation in a confession or a catechism opens the verse over
+      the page. **Done 2026-12-27** (both apps; `proof_texts.dart`,
+      `ProofTexts.swift`, `shared/golden/proof-texts`). The citations are read
+      out of the text as it is shown: nothing was added to the corpus and no
+      text changed, so notes and highlights keep their offsets. In corpus-v23
+      that is about 13,300 citations in some 50 works.
+      - **Wrong numbers stay plain** (2026-12-28). 259 citations print a number
+        that isn't the verse they quote, or a verse the chapter hasn't got, most
+        of them in Ridgley. They are listed in `proof_text_misprints.dart` and
+        `ProofTextMisprints.swift` and are no links. The printed words are left
+        as they are: correcting them would change the source.
+      - **Which works:** creeds, confessions, catechisms, councils, church
+        orders, disciplines, conference minutes, encyclicals, liturgies, rules,
+        and expositions of a creed or catechism. Not commentaries, sermons or
+        treatises, where nearly every line cites something and a tap is for
+        picking the line (`ProofTextStyle.sourceTypes`).
+      - **The words are the King James Version's**, which every install has and
+        whose numbers most of these works use. Trent, Dositheus, the Rule of
+        Benedict and Leo XIII cite the Psalms by the Greek numbers, which are
+        turned into the King James's. A book it hasn't got comes from the World
+        English Bible, Brenton or the Douay-Rheims, whichever is installed.
+      - **Different on each platform on purpose:** a paragraph that is all
+        citations has no plain words to tap, so on Android, Windows and Linux a
+        long press selects it; on iPhone, iPad and the Mac the menu a long press
+        or right-click opens already does. TalkBack goes to each citation as a
+        link; VoiceOver keeps one element to a paragraph and offers each
+        citation as an action on it.
+      - **Our text of these has lost its proofs, or never had them**, so there
+        is nothing to open until they are put back from an edition that prints
+        them: the Westminster Confession, Larger Catechism and Shorter
+        Catechism, the Heidelberg (four answers cite a verse in passing), the
+        Canons of Dort (partly), the Genevan Catechism, the Thirty-Nine and the
+        Irish Articles, the Scots Confession, the Savoy Declaration, the New
+        Hampshire Confession and the Baltimore Catechism Nos. 1 to 3. Not every
+        one was checked against a printed edition.
 
 - **Author pages.** [#245](https://github.com/SpencerSmithSite/council/issues/245)
 
@@ -2272,3 +2323,25 @@ where it has any interface of its own.
 - **Open the checked quote's source with the quote highlighted.** [#270](https://github.com/SpencerSmithSite/council/issues/270)
 
 - **Start a note from Notes, and link passages while writing it.** [#271](https://github.com/SpencerSmithSite/council/issues/271)
+
+### The Bible page — 2026-12-24
+
+A chapter of the Bible is set as a page of a book in both apps (issue 307):
+paragraphs, poetry in lines, and an opening for the chapter.
+
+**The two apps open a chapter differently, on purpose.** On iPhone, iPad and
+Mac the chapter's number is let into its first three lines; on Android, Windows
+and Linux it stands large above the text, or beside it on a wide window. Captain
+was shown three designs on 2026-12-24 and chose one for each: "Dropped numeral
+for apple devices, open chapter for android, windows and linux". This is
+deliberately platform-specific, so don't bring the two into line. Everything
+else about the page is the same in both: which paragraphs and lines a chapter
+falls into, which both read from `assets/layout/` (`shared/golden/layout` tests
+that they read it alike), and the measures.
+
+- Breaks are kept beside the text, in `assets/layout/`, never in it, so unit
+  text, ids, highlights and notes are untouched (`tools/build_bible_layout.py`).
+- No section headings: neither King James has any, and those the Berean Bible's
+  publisher adds were already left out of its text (`SOURCES.md`).
+- The bundled King James has no paragraph marks of its own. Its breaks come from
+  the Cambridge Paragraph Bible of 1873 (`SOURCES.md`).

@@ -53,9 +53,13 @@ public final class NoteEditing {
     @ObservationIgnored private let retryPause: Duration
     /// The trimmed body as last known to be stored.
     @ObservationIgnored private var savedBody = ""
-    /// The bodies being written, in turn; the last is what the note will say.
-    @ObservationIgnored private var pending: [String] = []
-    private var pendingBody: String? { pending.last }
+    /// The time the note had as `savedBody` was read, or was given by the write
+    /// of it. Where the note says the same at another time, another window has
+    /// saved those words too, and they aren't this one's to take away.
+    @ObservationIgnored private var savedStamp = ""
+    /// The writes under way, in turn; the last is what the note will say.
+    @ObservationIgnored private var pending: [NoteDraft.Write] = []
+    private var pendingBody: String? { pending.last?.body }
     /// Counts the writes begun, so each can tell whether it is the latest.
     @ObservationIgnored private var writes = 0
     @ObservationIgnored private var writing: Task<Void, Never>?
@@ -109,19 +113,29 @@ public final class NoteEditing {
         }
         note = found
         text = found.body
-        savedBody = Self.trimmed(found.body)
+        know(found)
         openedEmpty = savedBody.isEmpty
-        offerDrafts(of: id)
+        offerDrafts(of: found)
         phase = .editing
+    }
+
+    /// Takes what the note says as what these words are typed over.
+    private func know(_ note: Note) {
+        savedBody = Self.trimmed(note.body)
+        savedStamp = DartDateTime.string(from: note.updatedAt)
     }
 
     /// Puts back words kept for this note and never saved: in the field, where
     /// they were typed over what the note still says, or beside it.
-    private func offerDrafts(of id: Int) {
-        var waiting = drafts.drafts(for: id)
-        drafts.remove(waiting.filter { $0.body == savedBody })
+    private func offerDrafts(of note: Note) {
+        var waiting = drafts.drafts(for: note.id)
+        let same = waiting.filter { $0.body == savedBody }
         waiting.removeAll { $0.body == savedBody }
-        if let latest = waiting.lastIndex(where: { $0.base != nil && $0.follows(savedBody) }) {
+        // Another window typed the very words the note has. They are its words
+        // too, so no other draft takes their place unasked.
+        let isShared = !savedBody.isEmpty && !same.isEmpty
+        if !isShared,
+           let latest = waiting.lastIndex(where: { $0.base != nil && $0.follows(savedBody, stamp: savedStamp) }) {
             let draft = waiting.remove(at: latest)
             text = draft.body
             restored = draft.body
@@ -131,6 +145,8 @@ public final class NoteEditing {
         drafts.remove(waiting.filter(\.body.isEmpty))
         undecided = waiting.filter { !$0.body.isEmpty }
         earlier = undecided.isEmpty ? nil : undecided.map(\.body).joined(separator: "\n\n")
+        // Kept until the reader decides, in case that is after a launch.
+        if isShared, earlier != nil { undecided += same } else { drafts.remove(same) }
     }
 
     /// The reader's database changed: the note may have been deleted or
@@ -148,12 +164,17 @@ public final class NoteEditing {
         }
         let stored = Self.trimmed(found.body)
         guard stored != savedBody else { return }
-        if stored == body || stored == restored {
-            savedBody = stored
+        if stored == restored {
+            know(found)
             openedEmpty = false
             if problem == .changedElsewhere { problem = nil }
+        } else if stored == body {
+            // Typed here as well: saved from here too, so that the other
+            // window can't clear them away as only its own.
+            openedEmpty = false
+            save()
         } else if !isUnsaved {
-            savedBody = stored
+            know(found)
             text = found.body
             openedEmpty = false
         } else {
@@ -182,7 +203,7 @@ public final class NoteEditing {
     public func takeOther() async {
         guard let store, let id = note?.id, let found = try? await store.note(id: id) else { return }
         note = found
-        savedBody = Self.trimmed(found.body)
+        know(found)
         text = found.body
         problem = nil
         openedEmpty = false
@@ -208,13 +229,15 @@ public final class NoteEditing {
             }
             return
         }
-        pending.append(body)
+        // The same words again are the same write, not another window's.
+        let write = pending.last.flatMap { $0.body == body ? $0 : nil } ?? NoteDraft.Write(body: body)
+        pending.append(write)
         writes += 1
         let turn = writes
         let previous = writing
         writing = Task {
             await previous?.value
-            let problem = await self.write(body, to: store, turn: turn, retries: retries, replacing: replacing)
+            let problem = await self.write(write, to: store, turn: turn, retries: retries, replacing: replacing)
             self.pending.removeFirst()
             // Unless something newer is on its way, which will say for itself.
             if self.writes == turn { self.problem = problem }
@@ -222,16 +245,21 @@ public final class NoteEditing {
     }
 
     /// What went wrong, or nil once the words are in the database.
-    private func write(_ body: String, to store: AnnotationStore, turn: Int, retries: Int,
+    private func write(_ write: NoteDraft.Write, to store: AnnotationStore, turn: Int, retries: Int,
                        replacing: Bool) async -> Problem? {
+        let body = write.body
         for attempt in 0...retries {
             if attempt > 0 { try? await Task.sleep(for: retryPause * attempt) }
             guard !deleted, let note else { return nil }
             do {
-                let draft = NoteDraft(note: note, body: body, base: replacing ? nil : savedBody)
-                guard let saved = try await store.save(draft) else { return .changedElsewhere }
+                let draft = NoteDraft(note: note, body: body, base: replacing ? nil : savedBody,
+                                      baseStamp: savedStamp, writes: [])
+                guard let saved = try await store.save(draft, as: write) else { return .changedElsewhere }
                 self.note = saved
                 savedBody = body
+                // Not the note's own time, which is another where the words are
+                // another window's as well.
+                savedStamp = write.stamp
                 if self.body == body, turn == writes {
                     letGo()
                 } else if isKept || !takenUp.isEmpty {
@@ -279,7 +307,7 @@ public final class NoteEditing {
                 for attempt in 0...3 {
                     if attempt > 0 { try? await Task.sleep(for: retryPause * attempt) }
                     do {
-                        try await store.discardEmptyNote(id: note.id, erased: savedBody)
+                        try await store.discardEmptyNote(id: note.id, erased: savedBody, stamp: savedStamp)
                         return letGo()
                     } catch {
                         Self.logger.error("Letting an empty note go failed: \(String(describing: error), privacy: .public)")
@@ -301,7 +329,8 @@ public final class NoteEditing {
     private func keepDraft() {
         guard isWaiting, let note else { return }
         isKept = true
-        drafts.keep(NoteDraft(id: draftID, note: note, body: body, base: savedBody, passing: pending),
+        drafts.keep(NoteDraft(id: draftID, note: note, body: body, base: savedBody, baseStamp: savedStamp,
+                              writes: pending),
                     replacing: takenUp)
         takenUp = []
     }

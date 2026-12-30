@@ -25,6 +25,9 @@ enum ReadingRoute: Hashable {
     case planDays(id: String)
     /// Collections (`BrowseView`), with a search field of its own.
     case collections
+    /// An author's page (AuthorView.swift): every work of theirs in the
+    /// library. A name `LibraryAuthor.pageName` gives.
+    case author(String)
 }
 
 extension View {
@@ -43,6 +46,8 @@ extension View {
                 ReadingPlanDaysView(planID: id)
             case .collections:
                 BrowseView()
+            case .author(let name):
+                AuthorView(name: name)
             }
         }
     }

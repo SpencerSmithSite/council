@@ -51,6 +51,11 @@ void main() {
               .referenceHere(
                   ScriptureReference.parse(r['reference'] as String)!)
               ?.display,
+          'passages': [
+            for (final p in numbers(r).passagesHere(
+                ScriptureReference.parse(r['reference'] as String)!))
+              p.display,
+          ],
         },
   };
 
