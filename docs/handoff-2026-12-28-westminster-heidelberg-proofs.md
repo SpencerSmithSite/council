@@ -37,8 +37,8 @@ loaded, packed or published. Captain asked for the draft on 2026-12-28.
 ## Order
 
 1. PR 383, which makes the citations open, is in `main` since 2026-12-29.
-2. **Not in the 2026.12.29 release**, which publishes `corpus-v24` (id space 5, last
-   id 221351). This goes on top of what that release published.
+2. **Not in the 2026.12.29 release**, which has `corpus-v24` (id space 5, last id
+   221351). This goes on top of what that release published.
 3. The catechisms' text changes under kept ids, so the packs go out **with an app
    release**, never on their own. They can share a release with other text
    corrections.
@@ -59,7 +59,7 @@ LIVE=~/Programming/council/corpus-v24
 cp "$LIVE/assets/theology.db" assets/theology.db
 cp "$LIVE/tools/data/id_ledger.json" tools/data/id_ledger.json
 cp "$LIVE/assets/pack_catalogue.json" "$LIVE/assets/unit_id_migrations.json" assets/
-git diff --stat      # once main has that release's files, nothing
+git diff --stat      # nothing: main has had the files of 2026.12.29 since 2026-12-30
 ```
 
 Check that the four belong together before changing anything. This has to print the
