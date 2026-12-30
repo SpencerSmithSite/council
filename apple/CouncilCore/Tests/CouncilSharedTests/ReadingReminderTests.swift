@@ -276,7 +276,7 @@ import Testing
     /// `bible()` with its second day marked at 9:00.
     private func bibleRead() -> ReadingPlan {
         ReadingPlan(id: "1", name: "The Bible in a year", sourceID: 970, title: "The Holy Bible", first: 0, count: 90,
-                    days: 30, done: 2, started: .distantPast, lastDone: at(9), lastDay: 1)
+                    days: 30, readDays: [0, 1], started: .distantPast, lastDone: at(9), lastDay: 1)
     }
 
     @Test func withAnotherPlanStillDueTheDaysReminderNamesOnlyThat() async {
@@ -423,7 +423,7 @@ import Testing
     @Test func anOlderReminderIsNotTakenToNameAChapterThatBeginsLikeItsOwn() async {
         func chapter(_ id: String, first: Int, done: Int = 0) -> ReadingPlan {
             ReadingPlan(id: id, name: "Plan \(id)", sourceID: 970, title: "The Holy Bible", first: first, count: 10,
-                        days: 10, done: done, started: .distantPast, lastDone: done > 0 ? at(9) : nil,
+                        days: 10, readDays: Set(0..<done), started: .distantPast, lastDone: done > 0 ? at(9) : nil,
                         lastDay: done > 0 ? done - 1 : nil)
         }
         let shown = ShownReminder(identifier: today, body: "Genesis 2 and Genesis 12", named: nil)
