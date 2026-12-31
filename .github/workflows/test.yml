@@ -32,8 +32,40 @@ env:
   FLUTTER_VERSION: "3.44.8"
 
 jobs:
+  # Nothing under apple/, backend/, docs/ or release-notes/, and no Markdown
+  # file at the top, is read by the Flutter analyser or a Flutter test. A pull
+  # request that touches only those skips the toolchain and the suite; the
+  # Python checks still run, since they read apple/. Every push to main runs
+  # everything. Decided here rather than with `paths-ignore`, because a required
+  # check that never starts blocks the merge for ever. If a Flutter test starts
+  # to read one of these, take it off the list.
+  scope:
+    name: Does this touch the Flutter app?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      flutter: ${{ steps.scope.outputs.flutter }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The merge commit and its parents, so the next step can list what
+          # the pull request changes.
+          fetch-depth: 2
+      - id: scope
+        run: |
+          flutter=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            changed="$(git diff --name-only --no-renames HEAD^1 HEAD)"
+            echo "$changed"
+            if [ -n "$changed" ] && ! grep -qvE '^((apple|backend|docs|release-notes)/|[^/]+\.md$)' <<< "$changed"; then
+              flutter=false
+            fi
+          fi
+          echo "flutter=$flutter" | tee -a "$GITHUB_OUTPUT"
+
   analyse:
     name: Analyse Flutter and check corpus tools
+    needs: scope
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -76,6 +108,7 @@ jobs:
           python3 tools/verse_numbers.py --audit
 
       - uses: subosito/flutter-action@v2
+        if: needs.scope.outputs.flutter == 'true'
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
@@ -87,17 +120,25 @@ jobs:
       # asset`, for a reason that has nothing to do with the change under test.
       # See the same step in release-desktop.yml.
       - name: Fetch the embedding model
+        if: needs.scope.outputs.flutter == 'true'
         run: bash tools/fetch_model.sh
 
-      - run: flutter pub get
+      # Fails when pubspec.yaml asks for something pubspec.lock doesn't have. The
+      # Android and Windows jobs run on changes to the lock file alone, so a
+      # dependency must not be able to change without it.
+      - run: flutter pub get --enforce-lockfile
+        if: needs.scope.outputs.flutter == 'true'
 
       # The whole package, integration_test included. It cannot run here — it
       # needs a device — but it can still be kept compiling, and code that is
       # never analysed is where the rot starts.
       - run: flutter analyze
+        if: needs.scope.outputs.flutter == 'true'
 
   flutter_tests:
     name: Flutter tests (shard ${{ matrix.shard }})
+    needs: scope
+    if: needs.scope.outputs.flutter == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -121,16 +162,19 @@ jobs:
       - name: Fetch the embedding model
         run: bash tools/fetch_model.sh
 
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
 
-      - run: flutter test --total-shards 3 --shard-index "$SHARD"
+      # One test process per core. Left alone the runner uses half of them, and
+      # much of the suite is screens waiting for a query, not work.
+      - run: flutter test --concurrency=4 --total-shards 3 --shard-index "$SHARD"
         env:
           SHARD: ${{ matrix.shard }}
 
   test:
-    # Keep the required check stable and fail it if any lane fails or skips.
+    # Keep the required check stable and fail it if any lane fails, or skips
+    # when `scope` didn't say the suite could be skipped.
     name: Analyse and test
-    needs: [analyse, flutter_tests]
+    needs: [scope, analyse, flutter_tests]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -139,8 +183,9 @@ jobs:
         env:
           ANALYSE_RESULT: ${{ needs.analyse.result }}
           TEST_RESULT: ${{ needs.flutter_tests.result }}
+          TEST_EXPECTED: ${{ needs.scope.outputs.flutter == 'false' && 'skipped' || 'success' }}
         run: |
-          if [[ "$ANALYSE_RESULT" != success || "$TEST_RESULT" != success ]]; then
+          if [[ "$ANALYSE_RESULT" != success || "$TEST_RESULT" != "$TEST_EXPECTED" ]]; then
             echo "::error::Analysis and corpus tools: $ANALYSE_RESULT. Flutter test shards: $TEST_RESULT."
             exit 1
           fi
