@@ -509,6 +509,63 @@ extension PackGoldenTests {
     }
 }
 
+// MARK: - The search index, when text leaves
+
+extension PackGoldenTests {
+    /// "Replacing leaves the new words findable and the old ones not" in
+    /// test/pack_golden_test.dart, without the changed words: the same text is
+    /// put back, so the index must end as it began.
+    @Test func takingTextOutLeavesTheRestOfTheIndexAsItWas() async throws {
+        let harness = try await Harness()
+        let (_, service, manifest) = try await harness.serve(".")
+        try await harness.widen()
+        let all = try #require(manifest.collection("golden-all"))
+        try await service.install(all, from: manifest, idSpace: Self.appIdSpace)
+        let before = try await harness.dump([]).fts
+
+        // Small enough here that no rebuild hides a wrong 'delete'. Asked
+        // directly, and the index put back, since nothing else shows which it
+        // was.
+        let unindexed = try await harness.database.write { db in
+            let done = try PackService.unindex(db, ["f-alpha", "f-beta"])
+            try db.execute(sql: "INSERT INTO content_fts(content_fts) VALUES('rebuild')")
+            return done
+        }
+        #expect(unindexed)
+
+        try await harness.database.write { db in
+            try db.execute(sql: "UPDATE installed_fragments SET sha256 = 'stale'")
+        }
+        try await service.install(all, from: manifest, idSpace: Self.appIdSpace)
+        try await harness.expectIndexTrue()
+        #expect(try await harness.dump([]).fts == before)
+
+        #expect(try await service.removeWithdrawn(["f-alpha"]))
+        #expect(try await harness.found("Alphaword").isEmpty)
+        #expect(try await harness.found("Betaword") == [401])
+        try await harness.expectIndexTrue()
+    }
+
+    /// "Text that is not what was indexed is noticed, and the index rebuilt"
+    /// in test/pack_golden_test.dart.
+    @Test func textThatIsNotWhatWasIndexedIsNoticedAndTheIndexRebuilt() async throws {
+        let harness = try await Harness()
+        let (_, service, manifest) = try await harness.serve(".")
+        try await harness.widen()
+        let all = try #require(manifest.collection("golden-all"))
+        try await service.install(all, from: manifest, idSpace: Self.appIdSpace)
+
+        let unindexed = try await harness.database.write { db in
+            try db.execute(sql: "UPDATE content_units SET content = 'Drifted.' WHERE id = 302")
+            return try PackService.unindex(db, ["f-alpha"])
+        }
+        #expect(!unindexed)
+        #expect(try await service.removeWithdrawn(["f-alpha"]))
+        #expect(try await harness.found("Alphaword").isEmpty)
+        try await harness.expectIndexTrue()
+    }
+}
+
 private extension PackManifest {
     /// The same catalogue with `id` holding `fragments`.
     func listing(_ id: String, _ fragments: [String]) -> PackManifest {
@@ -586,6 +643,41 @@ private final class Harness: Sendable {
         // And the index agrees with content_units — throws if it does not.
         try await database.writeWithoutTransaction { db in
             try db.execute(sql: "INSERT INTO content_fts(content_fts) VALUES('integrity-check')")
+        }
+    }
+
+    /// Enough of a library around the fragments that neither is a third of it,
+    /// so they are taken out of the index rather than the index rebuilt.
+    func widen() async throws {
+        try await database.write { db in
+            for id in 1001...1012 {
+                try db.execute(
+                    sql: """
+                        INSERT INTO content_units(id, source_id, unit_type, content, sequence)
+                        VALUES(?, 1, 'article', 'Settled text about grace and the Trinity.', ?)
+                        """,
+                    arguments: [id, id]
+                )
+            }
+            try db.execute(sql: "INSERT INTO content_fts(content_fts) VALUES('rebuild')")
+        }
+    }
+
+    func found(_ word: String) async throws -> [Int] {
+        try await database.read { db in
+            try Int.fetchAll(
+                db,
+                sql: "SELECT rowid FROM content_fts WHERE content_fts MATCH ? ORDER BY rowid",
+                arguments: [word]
+            )
+        }
+    }
+
+    /// With rank 1: without it, FTS5 doesn't compare the index with the text
+    /// at all.
+    func expectIndexTrue() async throws {
+        try await database.write { db in
+            try db.execute(sql: "INSERT INTO content_fts(content_fts, rank) VALUES('integrity-check', 1)")
         }
     }
 

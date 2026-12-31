@@ -598,7 +598,12 @@ class PackService {
         // In the same transaction as the merge, not one of its own. It used to
         // commit first, so a replacement that verified but then failed to
         // merge left the reader holding neither copy.
-        if (replacing) await _retire(txn, fragment.id);
+        //
+        // The same teardown [uninstall] performs, minus the collection
+        // bookkeeping: the reader is not removing anything, so their
+        // collections stay exactly as they were and only the text underneath
+        // is exchanged.
+        if (replacing) await _removeFragments(txn, {fragment.id});
 
         // Reference rows legitimately overlap — every fragment carries the
         // full tradition and tag vocabulary, so no source can arrive pointing
@@ -697,21 +702,7 @@ class PackService {
     final doomed = ownFragments.union(present).difference(stillNeeded);
 
     await db.transaction((txn) async {
-      for (final fragment in doomed) {
-        if (!present.contains(fragment)) continue;
-        await _deleteFragment(txn, fragment);
-      }
-
-      if (doomed.isNotEmpty) {
-        // External-content FTS5 has no sync triggers, so deleting the rows
-        // leaves the index pointing at text that is gone and searches return
-        // matches that cannot be opened. The index is rebuilt rather than
-        // patched with 'delete' commands, which require passing the exact
-        // original column values back and corrupt the index silently when
-        // they do not match.
-        await txn.execute(
-            "INSERT INTO content_fts(content_fts) VALUES('rebuild')");
-      }
+      await _removeFragments(txn, doomed.intersection(present));
 
       await txn.delete('collection_fragments',
           where: 'collection_id = ?', whereArgs: [collectionId]);
@@ -763,14 +754,7 @@ class PackService {
         (fragments) => fragments.intersection(withdrawn).isNotEmpty);
 
     final purged = await db.transaction((txn) async {
-      for (final fragment in doomed) {
-        await _deleteFragment(txn, fragment);
-      }
-      if (doomed.isNotEmpty) {
-        // Rebuilt rather than patched, for the reason given in [uninstall].
-        await txn.execute(
-            "INSERT INTO content_fts(content_fts) VALUES('rebuild')");
-      }
+      await _removeFragments(txn, doomed);
       for (final fragment in withdrawn) {
         await txn.delete('collection_fragments',
             where: 'fragment_id = ?', whereArgs: [fragment]);
@@ -786,6 +770,85 @@ class PackService {
 
     if (doomed.isNotEmpty || purged) await onContentChanged?.call();
     return doomed.isNotEmpty || emptied.isNotEmpty || recorded || purged;
+  }
+
+  /// Delete [fragments]' content and take it out of the search index.
+  ///
+  /// The index is external-content with no sync triggers, so deleting the rows
+  /// alone would leave it pointing at text that is gone, and searches would
+  /// return matches that cannot be opened. It is put right here, inside the
+  /// caller's transaction, so no commit ever holds an index that disagrees
+  /// with the text.
+  Future<void> _removeFragments(Transaction txn, Set<String> fragments) async {
+    if (fragments.isEmpty) return;
+    // First, while the text to take out of the index is still there to read.
+    final unindexed = await unindex(txn, fragments);
+    for (final fragment in fragments) {
+      await _deleteFragment(txn, fragment);
+    }
+    if (!unindexed) {
+      await txn
+          .execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')");
+    }
+  }
+
+  /// Take [fragments]' text out of the search index, before it is deleted.
+  /// Returns false, having changed nothing, when the caller has to rebuild the
+  /// index instead.
+  ///
+  /// A rebuild reads and indexes everything the reader keeps, which for the
+  /// whole library is many seconds of work, repeated for each fragment an
+  /// update replaces. FTS5's 'delete' command costs only what is leaving, but
+  /// it has to be given exactly the text that was indexed: anything else
+  /// corrupts the index silently. That text is still in content_units. A merge
+  /// writes both in one transaction from the same rows, and nothing in the app
+  /// edits a unit afterwards.
+  ///
+  /// That is checked rather than trusted, as far as it can be cheaply. The
+  /// index keeps how many words it holds of each unit, so the outgoing text is
+  /// counted again the same way, and one difference means a rebuild. It would
+  /// not notice a word swapped for another. FTS5's own integrity check would,
+  /// but it reads the whole library too.
+  @visibleForTesting
+  static Future<bool> unindex(
+      DatabaseExecutor db, Set<String> fragments) async {
+    final ids = fragments.toList();
+    final outgoing = '''
+      FROM content_units WHERE source_id IN (
+        SELECT source_id FROM fragment_sources
+        WHERE fragment_id IN (${List.filled(ids.length, '?').join(', ')}))
+    ''';
+
+    // Counting and deleting text takes about twice as long as indexing it, so
+    // past a third of the library a rebuild of the rest is the quicker way.
+    final leaving = Sqflite.firstIntValue(
+            await db.rawQuery('SELECT count(*) $outgoing', ids)) ??
+        0;
+    final indexed = Sqflite.firstIntValue(
+            await db.rawQuery('SELECT count(*) FROM content_fts_docsize')) ??
+        0;
+    if (leaving * 3 > indexed) return false;
+
+    // Only the counts are wanted, so it keeps no text and no positions.
+    await db.execute('CREATE VIRTUAL TABLE temp.outgoing_fts USING '
+        "fts5(content, title, content='', detail=none)");
+    await db.execute(
+        'INSERT INTO temp.outgoing_fts(rowid, content, title) '
+        'SELECT id, content, title $outgoing',
+        ids);
+    final different = Sqflite.firstIntValue(await db.rawQuery('''
+      SELECT count(*) FROM temp.outgoing_fts_docsize o
+      LEFT JOIN main.content_fts_docsize i ON i.id = o.id
+      WHERE i.sz IS NOT o.sz
+    '''));
+    await db.execute('DROP TABLE temp.outgoing_fts');
+    if (different != 0) return false;
+
+    await db.execute(
+        'INSERT INTO content_fts(content_fts, rowid, content, title) '
+        "SELECT 'delete', id, content, title $outgoing",
+        ids);
+    return true;
   }
 
   Future<void> _deleteFragment(Transaction txn, String fragmentId) async {
@@ -818,25 +881,6 @@ class PackService {
         where: 'fragment_id = ?', whereArgs: [fragmentId]);
     await txn.delete('installed_fragments',
         where: 'id = ?', whereArgs: [fragmentId]);
-  }
-
-  /// Remove a fragment's content so a newer build of it can be merged over.
-  ///
-  /// The same teardown [uninstall] performs, minus the collection bookkeeping:
-  /// the reader is not removing anything, so their collections stay exactly as
-  /// they were and only the text underneath is exchanged.
-  ///
-  /// The FTS rebuild is not optional. The index is external-content with no
-  /// sync triggers, so leaving it would have it describing rows that are gone
-  /// — and the replacement's rows get their own ids, so the stale entries
-  /// would not even be overwritten. Searches would return passages that cannot
-  /// be opened.
-  ///
-  /// It runs inside the merge's transaction, so the old copy is only gone once
-  /// the new one is in.
-  Future<void> _retire(Transaction txn, String fragmentId) async {
-    await _deleteFragment(txn, fragmentId);
-    await txn.execute("INSERT INTO content_fts(content_fts) VALUES('rebuild')");
   }
 
   void dispose() => _client.close();

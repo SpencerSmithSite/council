@@ -569,7 +569,12 @@ public final class PackService: Sendable {
         // In the same transaction as the merge, not one of its own. It used to
         // commit first, so a replacement that verified but then failed to merge
         // left the reader holding neither copy.
-        if replacing { try retire(db, fragmentID: fragment.id) }
+        //
+        // The same teardown `uninstall` performs, minus the collection
+        // bookkeeping: the reader is not removing anything, so their
+        // collections stay exactly as they were and only the text underneath
+        // is exchanged.
+        if replacing { try removeFragments(db, [fragment.id]) }
 
         // OR IGNORE keeps the app's row: a revised description in a newer build
         // of a tradition never arrives, and a new row whose unique name or slug
@@ -656,19 +661,7 @@ public final class PackService: Sendable {
             let present = Set(try String.fetchAll(db, sql: "SELECT id FROM installed_fragments"))
             let doomed = ownFragments.union(present).subtracting(stillNeeded)
 
-            for fragment in doomed where present.contains(fragment) {
-                try Self.deleteFragment(db, fragmentID: fragment)
-            }
-
-            if !doomed.isEmpty {
-                // External-content FTS5 has no sync triggers, so deleting the
-                // rows leaves the index pointing at text that is gone and
-                // searches return matches that cannot be opened. The index is
-                // rebuilt rather than patched with 'delete' commands, which
-                // require passing the exact original column values back and
-                // corrupt the index silently when they do not match.
-                try db.execute(sql: "INSERT INTO content_fts(content_fts) VALUES('rebuild')")
-            }
+            try Self.removeFragments(db, doomed.intersection(present))
 
             try db.execute(sql: "DELETE FROM collection_fragments WHERE collection_id = ?", arguments: [collectionID])
             try db.execute(sql: "DELETE FROM installed_collections WHERE id = ?", arguments: [collectionID])
@@ -719,14 +712,7 @@ public final class PackService: Sendable {
             }
             let recorded = byCollection.values.contains { !$0.isDisjoint(with: withdrawn) }
 
-            for fragment in doomed.sorted() {
-                try Self.deleteFragment(db, fragmentID: fragment)
-            }
-            if !doomed.isEmpty {
-                // Rebuilt rather than patched, for the reason given in
-                // `uninstall`.
-                try db.execute(sql: "INSERT INTO content_fts(content_fts) VALUES('rebuild')")
-            }
+            try Self.removeFragments(db, doomed)
             for fragment in withdrawn {
                 try db.execute(sql: "DELETE FROM collection_fragments WHERE fragment_id = ?", arguments: [fragment])
             }
@@ -739,6 +725,86 @@ public final class PackService: Sendable {
         }
         if changed { await onContentChanged?() }
         return removed
+    }
+
+    /// Delete `fragments`' content and take it out of the search index.
+    /// `PackService._removeFragments` in Dart.
+    ///
+    /// The index is external-content with no sync triggers, so deleting the
+    /// rows alone would leave it pointing at text that is gone, and searches
+    /// would return matches that cannot be opened. It is put right here,
+    /// inside the caller's transaction, so no commit ever holds an index that
+    /// disagrees with the text.
+    private static func removeFragments(_ db: Database, _ fragments: Set<String>) throws {
+        guard !fragments.isEmpty else { return }
+        // First, while the text to take out of the index is still there to
+        // read.
+        let unindexed = try unindex(db, fragments)
+        for fragment in fragments.sorted() {
+            try deleteFragment(db, fragmentID: fragment)
+        }
+        if !unindexed {
+            try db.execute(sql: "INSERT INTO content_fts(content_fts) VALUES('rebuild')")
+        }
+    }
+
+    /// Take `fragments`' text out of the search index, before it is deleted.
+    /// Returns false, having changed nothing, when the caller has to rebuild
+    /// the index instead.
+    /// `PackService.unindex` in Dart.
+    ///
+    /// A rebuild reads and indexes everything the reader keeps, which for the
+    /// whole library is many seconds of work, repeated for each fragment an
+    /// update replaces. FTS5's 'delete' command costs only what is leaving,
+    /// but it has to be given exactly the text that was indexed: anything else
+    /// corrupts the index silently. That text is still in content_units. A
+    /// merge writes both in one transaction from the same rows, and nothing in
+    /// the app edits a unit afterwards.
+    ///
+    /// That is checked rather than trusted, as far as it can be cheaply. The
+    /// index keeps how many words it holds of each unit, so the outgoing text
+    /// is counted again the same way, and one difference means a rebuild. It
+    /// would not notice a word swapped for another. FTS5's own integrity check
+    /// would, but it reads the whole library too.
+    static func unindex(_ db: Database, _ fragments: Set<String>) throws -> Bool {
+        let args = StatementArguments(fragments.sorted())
+        let outgoing = """
+            FROM content_units WHERE source_id IN (
+              SELECT source_id FROM fragment_sources
+              WHERE fragment_id IN (\(marks(fragments.count))))
+            """
+
+        // Counting and deleting text takes about twice as long as indexing it,
+        // so past a third of the library a rebuild of the rest is the quicker
+        // way.
+        let leaving = try Int.fetchOne(db, sql: "SELECT count(*) \(outgoing)", arguments: args) ?? 0
+        let indexed = try Int.fetchOne(db, sql: "SELECT count(*) FROM content_fts_docsize") ?? 0
+        guard leaving * 3 <= indexed else { return false }
+
+        // Only the counts are wanted, so it keeps no text and no positions.
+        try db.execute(sql: """
+            CREATE VIRTUAL TABLE temp.outgoing_fts USING fts5(content, title, content='', detail=none)
+            """)
+        try db.execute(
+            sql: "INSERT INTO temp.outgoing_fts(rowid, content, title) SELECT id, content, title \(outgoing)",
+            arguments: args
+        )
+        let different = try Int.fetchOne(db, sql: """
+            SELECT count(*) FROM temp.outgoing_fts_docsize o
+            LEFT JOIN main.content_fts_docsize i ON i.id = o.id
+            WHERE i.sz IS NOT o.sz
+            """)
+        try db.execute(sql: "DROP TABLE temp.outgoing_fts")
+        guard different == 0 else { return false }
+
+        try db.execute(
+            sql: """
+                INSERT INTO content_fts(content_fts, rowid, content, title)
+                SELECT 'delete', id, content, title \(outgoing)
+                """,
+            arguments: args
+        )
+        return true
     }
 
     /// Delete one fragment's content and bookkeeping, scoped through
@@ -769,25 +835,6 @@ public final class PackService: Sendable {
 
         try db.execute(sql: "DELETE FROM fragment_sources WHERE fragment_id = ?", arguments: args)
         try db.execute(sql: "DELETE FROM installed_fragments WHERE id = ?", arguments: args)
-    }
-
-    /// Remove a fragment's content so a newer build of it can be merged over.
-    ///
-    /// The same teardown `uninstall` performs, minus the collection
-    /// bookkeeping: the reader is not removing anything, so their collections
-    /// stay exactly as they were and only the text underneath is exchanged.
-    ///
-    /// The FTS rebuild is not optional. The index is external-content with no
-    /// sync triggers, so leaving it would have it describing rows that are
-    /// gone — and the replacement's rows get their own ids, so the stale
-    /// entries would not even be overwritten. Searches would return passages
-    /// that cannot be opened.
-    ///
-    /// It runs inside the merge's transaction, so the old copy is only gone
-    /// once the new one is in.
-    private static func retire(_ db: Database, fragmentID: String) throws {
-        try deleteFragment(db, fragmentID: fragmentID)
-        try db.execute(sql: "INSERT INTO content_fts(content_fts) VALUES('rebuild')")
     }
 
     // MARK: - Helpers

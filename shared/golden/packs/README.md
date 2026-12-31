@@ -100,7 +100,7 @@ The app walks `collection.fragments` in order:
 2. **Verify.** SHA-256 is computed over the **compressed `.gz` bytes** and compared with `sha256`. A mismatch throws a `PackException`. The manifest's `bytes` field is **not** checked; it only drives progress and size display.
 3. **Expand.** The file is gunzipped to `<appSupport>/packs/<id>.db`.
 4. **Merge.** `ATTACH DATABASE ? AS pack` runs **outside** a transaction. Then, in **one** transaction:
-   - **Replace.** If the fragment is being replaced, it is torn down first, inside this same transaction: the delete described under Uninstall, followed by an FTS `rebuild`.
+   - **Replace.** If the fragment is being replaced, it is torn down first, inside this same transaction: the delete described under Uninstall, FTS index included.
    - **Reference tables.** For `branches`, `traditions`, `source_types`, `tags`, `authors` and `works`, in that order (`build_packs.REFERENCE_TABLES`): `INSERT OR IGNORE INTO t SELECT * FROM pack.t`.
      - Branch 3 and tradition 4, which sits on it, both arrive with `f-alpha` (see `1-alpha.json`). Every pack carries the full reference vocabulary, so whichever fragment comes first delivers them.
      - **OR IGNORE keeps the app's row.** Tradition 2's build-2 revision never arrives (see `2-all.json`). A new row whose `name` or `slug` collides with an existing row under a different id is also dropped silently.
@@ -142,9 +142,13 @@ The app's in-memory vector index is a snapshot, so `PackService.onContentChanged
 `content_fts` is an external-content FTS5 table over `content_units` with no sync triggers:
 
 - **Install** appends rows to the index.
-- **Uninstall** and **replacement** run `INSERT INTO content_fts(content_fts) VALUES('rebuild')` instead of FTS `delete` commands.
+- **Uninstall**, **replacement** and **withdrawal** take the outgoing units out of the index with FTS5's `delete` command, before their rows are deleted, in the same transaction. They run `INSERT INTO content_fts(content_fts) VALUES('rebuild')` after the rows are deleted instead when either of these holds:
+  - more than a third of the indexed units are leaving, because a rebuild of the rest is then quicker
+  - the text about to leave does not have the word counts the index holds for it (`content_fts_docsize`)
 
-The resulting token sets are the same either way, which is why `lifecycle` returns to `1-alpha` after an uninstall.
+A `delete` command must be given exactly the text that was indexed, or it corrupts the index silently. The app has that text: a merge writes `content_units` and the index in one transaction from the same rows, and nothing in the app edits a unit afterwards. **Any future code that edits `content_units` in place must update the index in the same transaction.** The word counts are a second check. They would not notice one word swapped for another.
+
+The resulting token sets are the same either way, which is why `lifecycle` returns to `1-alpha` after an uninstall. The generator's oracle always rebuilds, so the fixtures check the `delete` commands against a rebuild.
 
 ### Uninstall
 
@@ -161,7 +165,7 @@ All of these steps run in one transaction:
    7. its `installed_fragments` row
 
    All of these are scoped through `fragment_sources`.
-3. If anything was doomed, the FTS index is rebuilt.
+3. The FTS index loses the same units, as described under FTS: `delete` commands before step 2, or a `rebuild` after it.
 4. The collection's `collection_fragments` and `installed_collections` rows are deleted.
 
 **Reference rows are never removed.** `3-uninstalled.json` still has branch 3, traditions 3 and 4, and tag 3, which the packs added.
