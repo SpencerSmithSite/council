@@ -357,12 +357,7 @@ class _OllamaSettingsState extends State<_OllamaSettings> {
     // trouble: the app looks configured, and the choice that decides the
     // quality of every answer was made by a sort order.
     final current = _model.text.trim();
-    final chosen = current.isEmpty
-        ? null
-        : models.contains(current)
-            ? current
-            : models.firstWhere((m) => m.startsWith(current),
-                orElse: () => '');
+    final chosen = OllamaService.matchingModel(current, models);
 
     if (chosen != null && chosen.isNotEmpty) {
       _model.text = chosen;

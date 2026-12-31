@@ -233,7 +233,7 @@ struct OllamaSettingsSections: View {
         // choice that decides the quality of every answer shouldn't be made
         // by a sort order.
         let current = modelDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        let chosen = current.isEmpty ? nil : found.contains(current) ? current : found.first { $0.hasPrefix(current) }
+        let chosen = OllamaBackend.matchingModel(current, in: found)
         modelDraft = chosen ?? ""
         if (chosen ?? "") != model {
             settings.setOllama(model: chosen ?? "")
