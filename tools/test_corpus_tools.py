@@ -25,6 +25,8 @@ from tempfile import TemporaryDirectory
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import audit_completeness  # noqa: E402
+import audit_corpus  # noqa: E402
 import build_corpus  # noqa: E402
 import build_packs  # noqa: E402
 import correct_credits  # noqa: E402
@@ -1181,6 +1183,40 @@ class AuthorDescriptions(unittest.TestCase):
     def test_each_says_where_it_was_checked(self):
         for author, note in self.notes.items():
             self.assertTrue(note["checked"], author)
+
+
+class AuditReports(unittest.TestCase):
+    def test_empty_corpus_has_a_report(self):
+        output = io.StringIO()
+        with mock.patch("sys.stdout", output):
+            audit_corpus.report([], {}, 0)
+        self.assertIn("no content units", output.getvalue())
+
+    def test_missing_pages_do_not_hide_absent_works(self):
+        works = [
+            {"id": key, "title": key, "url": key, "author": "Author"}
+            for key in ("present", "absent", "withdrawn")
+        ]
+        with TemporaryDirectory() as folder, sqlite3.connect(":memory:") as conn:
+            root = Path(folder)
+            manifest = root / "manifest.json"
+            withdrawn = root / "withdrawn.json"
+            manifest.write_text(json.dumps(works))
+            withdrawn.write_text(json.dumps({"withdrawn": [
+                {"id": "withdrawn", "reason": "excluded"},
+            ]}))
+            conn.executescript("""
+                CREATE TABLE sources (id INTEGER, source_url TEXT, title TEXT);
+                CREATE TABLE content_units (id INTEGER, source_id INTEGER);
+                INSERT INTO sources VALUES (1, 'present', 'present');
+                INSERT INTO content_units VALUES (1, 1);
+            """)
+            with mock.patch.multiple(audit_completeness, CACHE=root,
+                                     MANIFEST=manifest, WITHDRAWN=withdrawn):
+                self.assertEqual(audit_completeness.unexpanded_hubs(conn), (
+                    [], [("absent", "Author", "absent")],
+                    [("withdrawn", "excluded")], ["present"],
+                ))
 
 
 class Packs(unittest.TestCase):
