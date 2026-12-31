@@ -203,13 +203,16 @@ def main():
 
     print("\nIndexes rather than text")
     for title, reason in INDEX_NOT_TEXT.items():
-        stub_id = source_id(conn, title)
-        if stub_id is None:
+        indexes = conn.execute(
+            "SELECT id FROM sources WHERE title = ? AND NULLIF(TRIM(source_url), '') IS NULL",
+            (title,),
+        ).fetchall()
+        if not indexes:
             print(f"  already gone   {title}")
-            continue
-        units, chars = unit_count(conn, stub_id)
-        print(f"  {title[:44]:46} {units:4}u {chars:7}c   {reason}")
-        doomed.append((stub_id, title))
+        for (stub_id,) in indexes:
+            units, chars = unit_count(conn, stub_id)
+            print(f"  {title[:44]:46} {units:4}u {chars:7}c   {reason}")
+            doomed.append((stub_id, title))
 
     print("\nRemoved on rights grounds")
     for title, reason in NOT_OURS_TO_SHIP.items():

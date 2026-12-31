@@ -1272,5 +1272,27 @@ class Packs(unittest.TestCase):
         self.assertEqual(ledger["sources"]["2"]["fragment"], "f-rest")
 
 
+class PreserveSourcedEditionTests(unittest.TestCase):
+    def test_prune_dry_run_selects_only_the_unsourced_index(self):
+        with TemporaryDirectory() as directory:
+            db = Path(directory) / "corpus.db"
+            with sqlite3.connect(db) as conn:
+                conn.executescript("""
+                    CREATE TABLE sources(id INTEGER PRIMARY KEY, title TEXT, source_url TEXT);
+                    CREATE TABLE content_units(source_id INTEGER, content TEXT);
+                    INSERT INTO sources VALUES (1, 'Against Heresies', 'https://example.org/edition');
+                    INSERT INTO content_units VALUES (1, 'The sourced text');
+                """)
+            command = [sys.executable, str(Path(__file__).with_name("prune_unprovenanced.py")),
+                       "--db", str(db)]
+            result = subprocess.run(command, capture_output=True, text=True, check=True)
+            self.assertIn("0 sources to remove", result.stdout)
+            with sqlite3.connect(db) as conn:
+                conn.execute("INSERT INTO sources VALUES (2, 'Against Heresies', '   ')")
+                conn.execute("INSERT INTO content_units VALUES (2, 'An index')")
+            result = subprocess.run(command, capture_output=True, text=True, check=True)
+            self.assertIn("1 sources to remove", result.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()
