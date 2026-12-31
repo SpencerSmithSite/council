@@ -12,6 +12,8 @@ struct CouncilEntry: TimelineEntry {
     let stats: ReadingStats
     /// The plan the widget follows, on this day.
     let plan: PlanDay?
+    /// The plan chosen when editing the widget, if one was.
+    var chosenPlanID: String?
     let mirror: WidgetMirror
     let verse: DailyVerse?
     let question: CatechismQuestion?
@@ -50,18 +52,11 @@ enum WidgetData {
         ReadingPlanStore(defaults: AppGroup.defaults).plans()
     }
 
-    /// The plan a widget follows: the one chosen when editing it, else the
-    /// first not yet finished, else the first.
-    static func plan(id: String?, in plans: [ReadingPlan]) -> ReadingPlan? {
-        if let id, let chosen = plans.first(where: { $0.id == id }) { return chosen }
-        return plans.first { !$0.isFinished } ?? plans.first
-    }
-
     /// The entry for `date`, following plan `planID`.
     static func entry(at date: Date, planID: String?, calendar: Calendar = .current) -> CouncilEntry {
         let mirror = WidgetMirror.load()
         let log = ReadingLogStore().log()
-        let planDay = plan(id: planID, in: plans()).map { plan in
+        let planDay = ReadingPlan.followed(in: plans(), chosen: planID).map { plan in
             PlanDay(plan: plan, titles: mirror.titles(of: plan.sourceID), unitIDs: mirror.sectionIDs[plan.sourceID],
                     schedule: plan.schedule.flatMap { ReadingSchedule.bundled($0) }, on: date, calendar: calendar)
         }
@@ -70,7 +65,8 @@ enum WidgetData {
         let devotionalChoice = mirror.devotionalChoice == DailyDevotionals.off ? nil : mirror.devotionalChoice
         return CouncilEntry(
             date: date, accent: WidgetAccent(stored: mirror.accent),
-            stats: ReadingStats(log: log, on: date, calendar: calendar), plan: planDay, mirror: mirror,
+            stats: ReadingStats(log: log, on: date, calendar: calendar), plan: planDay, chosenPlanID: planID,
+            mirror: mirror,
             verse: verses?.verse(for: date, calendar: calendar),
             question: catechisms?.question(for: date, choice: mirror.catechismChoice, calendar: calendar),
             answerShown: WidgetFlags.catechismAnswerShown(on: date, calendar: calendar),

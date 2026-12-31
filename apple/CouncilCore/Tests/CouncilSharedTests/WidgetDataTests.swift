@@ -234,6 +234,66 @@ extension WidgetTimesTests {
         #expect(store.plans().isEmpty)
     }
 
+    /// The first plan was finished, so the widget followed the second; then
+    /// the first is begun again, and the button on screen is out of date.
+    @Test func aButtonForAPlanTheWidgetNoLongerFollowsMarksNothing() throws {
+        let london = calendar()
+        let now = date(2026, 12, 17, 9)
+        let store = ReadingPlanStore(defaults: scratch.defaults)
+        store.add(ReadingPlan(id: "a", name: "Psalms", sourceID: 1, title: "The Holy Bible", first: 0, count: 5,
+                              days: 5, readDays: Set(0..<5)))
+        store.add(plan())
+        let drawn = try #require(ReadingPlan.followed(in: store.plans(), chosen: nil))
+        #expect(drawn.id == "p")
+        store.restart("a", at: now)
+        #expect(!store.markFollowed("p", chosen: nil, day: 2, revision: drawn.revision, at: now, calendar: london))
+        #expect(store.plans().map(\.readDays) == [[], [0, 1]])
+        // On a widget the plan was chosen for, the same button still holds.
+        #expect(store.markFollowed("p", chosen: "p", day: 2, revision: drawn.revision, at: now, calendar: london))
+        #expect(store.plans().map(\.readDays) == [[], [0, 1, 2]])
+        // And a new button marks the plan now followed.
+        let next = try #require(ReadingPlan.followed(in: store.plans(), chosen: nil))
+        #expect(next.id == "a")
+        #expect(store.markFollowed("a", chosen: nil, day: 0, revision: next.revision, at: now, calendar: london))
+        #expect(store.plans().map(\.readDays) == [[0], [0, 1, 2]])
+    }
+
+    /// Its chosen plan stopped, a widget falls back to another.
+    @Test func aButtonForAStoppedOrChangedPlanMarksNothing() throws {
+        let london = calendar()
+        let now = date(2026, 12, 17, 9)
+        let store = ReadingPlanStore(defaults: scratch.defaults)
+        store.add(plan())
+        store.add(ReadingPlan(id: "q", name: "Psalms", sourceID: 1, title: "The Holy Bible", first: 0, count: 5,
+                              days: 5, readDays: []))
+        let drawn = try #require(ReadingPlan.followed(in: store.plans(), chosen: "p")).revision
+        store.restart("p", at: now)
+        #expect(!store.markFollowed("p", chosen: "p", day: 2, revision: drawn, at: now, calendar: london))
+        store.remove("p")
+        #expect(ReadingPlan.followed(in: store.plans(), chosen: "p")?.id == "q")
+        #expect(!store.markFollowed("p", chosen: "p", day: 2, revision: drawn, at: now, calendar: london))
+        #expect(store.plans().map(\.readDays) == [[]])
+    }
+
+    /// At the reader's own pace the portion next to read is the same one after
+    /// midnight; by the date, yesterday's has gone by.
+    @Test func aButtonFromBeforeMidnightMarksOnlyWhatIsStillNext() throws {
+        let london = calendar()
+        let after = date(2026, 12, 18, 0, 1)
+        let store = ReadingPlanStore(defaults: scratch.defaults)
+        var dated = plan()
+        dated.dayOne = date(2026, 12, 15)
+        store.add(dated)
+        let drawn = try #require(store.plans().first)
+        #expect(drawn.day(on: date(2026, 12, 17, 23, 59), calendar: london) == 2)
+        #expect(!store.markFollowed("p", chosen: nil, day: 2, revision: drawn.revision, at: after, calendar: london))
+        store.goByDate("p", false)
+        let paced = try #require(store.plans().first)
+        #expect(store.markFollowed("p", chosen: nil, day: 2, revision: paced.revision, at: after, calendar: london))
+        #expect(store.plans().first?.readDays == [0, 1, 2])
+        #expect(store.plans().first?.lastDone == after)
+    }
+
     @Test func marksFromManyThreadsAreAllKept() async {
         let store = ReadingPlanStore(defaults: scratch.defaults)
         store.add(ReadingPlan(id: "p", name: "Psalms", sourceID: 1, title: "The Holy Bible", first: 0, count: 150,

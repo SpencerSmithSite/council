@@ -377,8 +377,11 @@ struct SourceReaderView: View {
 
     private func markRead(_ plan: ReadingPlan, day: Int, at sectionID: Int) {
         withAnimation(.smooth(duration: 0.3)) {
-            model.changePlans { $0.markRead(plan.id, day: day) }
+            var read = false
+            model.changePlans { read = $0.markRead(plan.id, day: day) }
             plans = model.readingPlans.plans().filter { $0.sourceID == sourceID }
+            // Nothing was marked if the plan was stopped in another window.
+            guard read else { return }
             marked = (sectionID, plan, day, plan.done + 1 >= plan.days
                       ? String(localized: "Plan read through. Well done.")
                       : String(localized: "Day \(day + 1) of \(plan.days) read"))

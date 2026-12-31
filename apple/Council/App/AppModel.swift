@@ -362,6 +362,21 @@ final class AppModel {
         }
     }
 
+    /// Where a reminder opens that a widget reworded without knowing the work:
+    /// the first of the day's readings, or every day of the plan where that
+    /// can't be found, the work not being installed. Nil if the plan is gone.
+    func route(to opening: ReadingReminder.Opening) async -> ReadingRoute? {
+        let library = await openedLibrary()
+        guard let plan = readingPlans.plans().first(where: { $0.id == opening.planID }) else { return nil }
+        let sections = (try? await library?.sections(ofSource: plan.sourceID)) ?? []
+        guard let day = opening.day,
+              let start = plan.readings(day, titles: sections.map(\.title), schedule: ReadingSchedule.forPlan(plan))
+                  .first?.sections.lowerBound,
+              sections.indices.contains(start)
+        else { return .planDays(id: plan.id) }
+        return .source(id: plan.sourceID, title: plan.title, unitID: sections[start].id)
+    }
+
     /// Puts the reading-plan reminders for the days ahead in Notification
     /// Centre, as the plans and the reminder setting now stand, replacing
     /// those put there before; with the reminder off, takes them away.
@@ -374,13 +389,14 @@ final class AppModel {
         let run = reminderRun
         guard ReadingReminderSettings.isEnabled() else {
             reminderOutlook = .whenOff(plans: readingPlans.plans())
-            await ReadingReminderScheduler.replace(with: [], staysShown: { _ in false })
+            await ReadingReminderScheduler.replace(with: [], stillShown: { _ in nil })
             return
         }
         // Before the library opens there are no portions to name; `start`
         // calls again once it has.
         guard let library else { return }
-        let plans = readingPlans.plans().filter { !$0.isFinished }
+        // One finished today may still be named in a reminder showing.
+        let plans = readingPlans.plans().filter { !$0.isFinished || $0.read(on: .now) }
         var sections: [Int: [SectionHeader]] = [:]
         for plan in plans where sections[plan.sourceID] == nil {
             do {
@@ -405,8 +421,10 @@ final class AppModel {
                                                           schedules: schedules)
         reminderOutlook = ReadingReminderOutlook(reminders: reminders, plans: plans,
                                                  installed: Set(sections.keys))
-        await ReadingReminderScheduler.replace(with: reminders) {
-            ReadingReminderSchedule.staysShown($0, plans: plans)
+        // The rest can't be reminded of, so they keep no reminder showing.
+        let installed = plans.filter { sections[$0.sourceID] != nil }
+        await ReadingReminderScheduler.replace(with: reminders) { [sections, schedules] in
+            ReadingReminderSchedule.stillShown($0, plans: installed, sections: sections, schedules: schedules)
         }
     }
 
@@ -593,9 +611,11 @@ struct ReminderTap: Equatable, Identifiable {
     let id = UUID()
     let opening: ReadingReminder.Opening?
 
-    /// Where the portion opens in the reader.
+    /// Where the portion opens in the reader, if the reminder says where it
+    /// starts (`AppModel.route(to:)` finds out otherwise).
     var route: ReadingRoute? {
-        opening.map { .source(id: $0.sourceID, title: $0.title, unitID: $0.unitID) }
+        guard let opening, let unitID = opening.unitID else { return nil }
+        return .source(id: opening.sourceID, title: opening.title, unitID: unitID)
     }
 }
 
@@ -622,6 +642,7 @@ final class ReadingReminderDelegate: NSObject, UNUserNotificationCenterDelegate 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
                                             willPresent notification: UNNotification) async
         -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        // One worded again after a day was read only takes the old one's place.
+        notification.request.content.interruptionLevel == .passive ? .list : [.banner, .list, .sound]
     }
 }

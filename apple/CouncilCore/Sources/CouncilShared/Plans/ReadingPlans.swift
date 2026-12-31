@@ -150,6 +150,18 @@ public struct ReadingPlan: Sendable, Hashable, Identifiable {
         return calendar.isDate(lastDone, inSameDayAs: now)
     }
 
+    /// The plan a widget follows: the one chosen when editing it, else the
+    /// first not yet finished, else the first.
+    public static func followed(in plans: [ReadingPlan], chosen: String?) -> ReadingPlan? {
+        plans.first { $0.id == chosen } ?? plans.first { !$0.isFinished } ?? plans.first
+    }
+
+    fileprivate mutating func markRead(_ day: Int, at now: Date) {
+        readDays.insert(day)
+        lastDone = now
+        lastDay = day
+    }
+
     /// How far through the plan the reader is, 0 to 1.
     public var fraction: Double { days == 0 ? 0 : min(1, Double(done) / Double(days)) }
 
@@ -240,12 +252,31 @@ public struct ReadingPlanStore: Sendable {
             guard revision == nil || revision == plan.revision,
                   let day = day ?? plan.nextUnread, (0..<plan.days).contains(day)
             else { return }
-            plan.readDays.insert(day)
-            plan.lastDone = now
-            plan.lastDay = day
+            plan.markRead(day, at: now)
             marked = true
         }
         return marked
+    }
+
+    /// Marks day `day` of plan `id` read for a widget's button, if a button
+    /// drawn there now would be the same: the widget, with the plan `chosen`
+    /// for it, still follows that plan, the plan is as the button was drawn
+    /// from (`revision`), and `day` is still the one to read. So a button left
+    /// from before another plan became the one to follow, or before the plan
+    /// was begun again or stopped, marks nothing; nor, by the date, does one
+    /// from before midnight. Returns whether it marked the day.
+    public func markFollowed(_ id: String, chosen: String?, day: Int, revision: String,
+                             at now: Date = .now, calendar: Calendar = .current) -> Bool {
+        AppGroup.withLock(defaults) {
+            var all = plans()
+            guard let plan = ReadingPlan.followed(in: all, chosen: chosen), plan.id == id,
+                  plan.revision == revision, plan.day(on: now, calendar: calendar) == day,
+                  let index = all.firstIndex(where: { $0.id == id })
+            else { return false }
+            all[index].markRead(day, at: now)
+            save(all)
+            return true
+        }
     }
 
     /// Ticks or unticks day `day`, from the list of every day.
