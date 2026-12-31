@@ -25,6 +25,7 @@ from tempfile import TemporaryDirectory
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_chunks  # noqa: E402
 import build_corpus  # noqa: E402
 import build_packs  # noqa: E402
 import correct_credits  # noqa: E402
@@ -68,6 +69,25 @@ def rows(*texts):
 
 def units(*texts):
     return [{"title": f"Unit {i + 1}", "content": text} for i, text in enumerate(texts)]
+
+
+class ChunkBounds(unittest.TestCase):
+    def test_invalid_rebuild_keeps_existing_chunks(self):
+        for content, spans, message in [
+            ("", [], "no chunks found"),
+            ("x", [(0, 1)] * build_chunks.CHUNKS_PER_UNIT, "ids would collide"),
+        ]:
+            with self.subTest(message=message), sqlite3.connect(":memory:") as conn:
+                conn.executescript("""
+                    CREATE TABLE content_units (id INTEGER PRIMARY KEY, content TEXT);
+                    CREATE TABLE content_chunks (id INTEGER PRIMARY KEY);
+                    INSERT INTO content_chunks VALUES (1001);
+                """)
+                conn.execute("INSERT INTO content_units VALUES (1, ?)", (content,))
+                with mock.patch.object(build_chunks, "chunk_spans", return_value=iter(spans)):
+                    with self.assertRaisesRegex(SystemExit, message):
+                        build_chunks.build(conn, write=True)
+                self.assertEqual(conn.execute("SELECT id FROM content_chunks").fetchall(), [(1001,)])
 
 
 class CorrectingInPlace(unittest.TestCase):
