@@ -296,24 +296,48 @@ public actor Retrieval {
     }
 
     /// One FTS5 query, best bm25 first, inside `filter` when it has one.
+    ///
+    /// The index picks its best `limit` rows before anything is joined,
+    /// because joining first reads the row of every passage that matches, and
+    /// a common word matches tens of thousands. The filter goes in with the
+    /// match so that the limit counts only rows it admits. Its `+` matters:
+    /// without it SQLite runs the match again for each rowid in the scope.
     private nonisolated func searchFTS(_ match: String, filter: (sql: String, arguments: StatementArguments),
                                        limit: Int, literalFirst: Bool = false) async throws -> [ContentUnitRow] {
         try await database.read { db in
-            func run(_ table: String, _ expression: String) throws -> [ContentUnitRow] {
+            func run(_ table: String, _ expression: String, sourcedOnly: Bool = false) throws -> [ContentUnitRow] {
+                let admitted = !sourcedOnly && filter.sql.isEmpty ? "" : """
+
+                    AND +rowid IN (
+                      SELECT cu.id FROM content_units cu
+                      JOIN sources s ON cu.source_id = s.id
+                      WHERE 1\(filter.sql))
+                """
                 var arguments: StatementArguments = [expression]
                 arguments += filter.arguments
                 arguments += [limit]
-                return try Self.fetchRows(db, sql: """
+                let rows = try Self.fetchRows(db, sql: """
                 SELECT \(ContentUnitRow.columns), fts.rank
-                FROM \(table) fts
-                JOIN content_units cu ON fts.rowid = cu.id
-                JOIN sources s ON cu.source_id = s.id
+                FROM (
+                  SELECT rowid, rank FROM \(table)
+                  WHERE \(table) MATCH ?\(admitted)
+                  ORDER BY rank, rowid
+                  LIMIT ?
+                ) fts
+                LEFT JOIN content_units cu ON fts.rowid = cu.id
+                LEFT JOIN sources s ON cu.source_id = s.id
                 LEFT JOIN traditions t ON s.tradition_id = t.id
                 LEFT JOIN source_types st ON s.source_type_id = st.id
-                WHERE \(table) MATCH ?\(filter.sql)
-                ORDER BY fts.rank, cu.id
-                LIMIT ?
+                ORDER BY fts.rank, fts.rowid
                 """, arguments: arguments)
+                // A passage whose source is missing is no result, but here it
+                // has taken the place of one. Rare enough to ask again without
+                // them, rather than have every search read the list of units
+                // that have a source.
+                if admitted.isEmpty, rows.contains(where: { $0.sourceTitle == nil }) {
+                    return try run(table, expression, sourcedOnly: true)
+                }
+                return rows
             }
             let original = try run("content_fts", match)
             let folded = SearchSpelling.normalize(match)
