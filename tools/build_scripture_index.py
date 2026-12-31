@@ -568,7 +568,7 @@ def read_links(counts):
 
 def utf16(text, offset):
     head = text[:offset]
-    return offset + sum(1 for c in head if ord(c) > 0xFFFF) if not head.isascii() else offset
+    return offset if head.isascii() else len(head.encode("utf-16-le", "surrogatepass")) // 2
 
 
 def index_source(bible, rule, units):
@@ -579,17 +579,17 @@ def index_source(bible, rule, units):
     # A few hundred sections spread through a work are enough to see its habit.
     commas = bible.uses_commas(content for _, _, content in units[::len(units) // 300 + 1])
     for unit, title, content in units:
-        found = []
+        found, places = [], {}
         if commentary:
             found += [(COMMENTARY, *r) for r in commentary.rows(title or "", content)]
         found += [(CITATION, *r) for r in bible.citations(content, commas)]
         for kind, offset, key, first, last in found:
             # One row a passage a section: where it first comes up.
             row = (key, first, last, kind, unit)
-            if row not in rows or offset < rows[row]:
-                rows[row] = offset
-        for row in [r for r in rows if r[4] == unit]:
-            rows[row] = utf16(content, rows[row])
+            if row not in places or offset < places[row]:
+                places[row] = offset
+        for row, offset in places.items():
+            rows[row] = utf16(content, offset)
     return [(*row, at) for row, at in rows.items()]
 
 
