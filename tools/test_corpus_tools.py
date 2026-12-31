@@ -33,6 +33,7 @@ import ingest_newadvent  # noqa: E402
 import gutenberg_structure  # noqa: E402
 import ingest_adventist_holiness  # noqa: E402
 import ingest_archive  # noqa: E402
+import ingest_baptist  # noqa: E402
 import ingest_brethren  # noqa: E402
 import ingest_ccel  # noqa: E402
 import ingest_gutenberg  # noqa: E402
@@ -1270,6 +1271,30 @@ class Packs(unittest.TestCase):
                 self.conn, {1: "f-rest", 2: "f-rest"})
         self.assertEqual((same, moved), (4, 5))
         self.assertEqual(ledger["sources"]["2"]["fragment"], "f-rest")
+
+
+class SecondLondonNumberingTests(unittest.TestCase):
+    def test_chapter_rejects_duplicate_paragraph_numbers(self):
+        with self.assertRaisesRegex(SystemExit, "duplicate paragraph numbers"):
+            ingest_baptist.assert_complete(1, [1, 2, 2, 3])
+        ingest_baptist.assert_complete(1, [1, 2, 3])
+
+    def test_ingester_rejects_a_short_confession_even_with_no_numbering_gaps(self):
+        with TemporaryDirectory() as directory:
+            cache = Path(directory)
+            (cache / "wikisource.json").write_text("{}")
+            (cache / "chapel.txt").write_text("Independent edition")
+            paragraphs = [{"number": n, "text": "A paragraph.", "proofs": ""}
+                          for n in range(1, 160)]
+            chapters = [{"number": 1, "title": "Opening", "paragraphs": paragraphs}]
+            with (mock.patch.object(ingest_baptist, "CACHE", cache),
+                  mock.patch.object(ingest_baptist, "parse_wikisource", return_value=chapters),
+                  mock.patch.object(ingest_baptist, "verify"),
+                  mock.patch.object(ingest_baptist.units_file, "write") as write,
+                  mock.patch.object(sys, "argv", ["ingest_baptist.py", "parse"])):
+                with self.assertRaisesRegex(SystemExit, "expected 160 paragraphs, found 159"):
+                    ingest_baptist.main()
+            write.assert_not_called()
 
 
 if __name__ == "__main__":
