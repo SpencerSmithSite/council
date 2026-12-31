@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_page">#101419</color>
+
+    <style name="WidgetDay">
+        <item name="android:visibility">gone</item>
+    </style>
+    <style name="WidgetNight">
+        <item name="android:visibility">visible</item>
+    </style>
+    <style name="WidgetPlanTheme" parent="@android:style/Theme.DeviceDefault.Dialog" />
+</resources>

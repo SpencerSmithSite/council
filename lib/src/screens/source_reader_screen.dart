@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -12,7 +13,9 @@ import '../services/proof_texts.dart';
 import '../services/scripture_index.dart';
 import '../services/settings_provider.dart';
 import '../services/settings_service.dart';
+import '../services/reading_log.dart';
 import '../services/reading_plans.dart';
+import '../services/reading_widgets.dart';
 import '../services/recent_reading.dart';
 import '../services/verse_numbers.dart';
 import '../speech/read_aloud_player.dart';
@@ -20,6 +23,7 @@ import '../speech/speech_voice.dart';
 import '../theme/floating_insets.dart';
 import '../theme/floating_controls.dart';
 import '../widgets/chapter_opening.dart';
+import '../widgets/plan_change.dart';
 import '../widgets/verse_sheet.dart';
 
 /// Read a work straight through, one section at a time.
@@ -115,6 +119,10 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
   /// M'Cheyne's calendar, for plans through this work that follow it.
   ReadingSchedule? _mcheyne;
 
+  /// Whether reading on finished a chapter, once the page has settled.
+  final _chapters = ChapterReading();
+  Timer? _settling;
+
   /// The section read-aloud was last heard in, to tell whether the reader is
   /// following it (still on that section) when it moves on to the next.
   int? _lastSpokenUnit;
@@ -132,12 +140,15 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     super.initState();
     _player = context.read<ReadAloudPlayer>();
     _player.addListener(_followReading);
+    ReadingWidgets.instance.changes.addListener(_reloadPlans);
     _load();
   }
 
   @override
   void dispose() {
     _player.removeListener(_followReading);
+    ReadingWidgets.instance.changes.removeListener(_reloadPlans);
+    _settling?.cancel();
     _scroll.dispose();
     super.dispose();
   }
@@ -155,7 +166,9 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     if (previous == null || previous == position.unitId) return;
     if (_current?['id'] != previous) return;
     final index = sections.indexWhere((s) => s['id'] == position.unitId);
-    if (index >= 0) _open(index);
+    // Read Aloud moving on from the section before has read that one to its
+    // end; starting somewhere else is a jump.
+    if (index >= 0) _open(index, jump: index != _index + 1);
   }
 
   /// Listen: reads this work from the section on the page; pauses and
@@ -248,7 +261,8 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     final unitIndex = _indexOfUnit(sections);
     final asked = unitIndex ?? widget.initialIndex;
     final int start = asked ??
-        await _orElse<int>(() => _settings.getReadingPosition(widget.sourceId), 0);
+        await _orElse<int>(
+            () => _settings.getReadingPosition(widget.sourceId), 0);
     if (!mounted) return;
     await _open(start.clamp(0, sections.length - 1));
     final find = widget.initialFind;
@@ -306,7 +320,9 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     return index < 0 ? null : index;
   }
 
-  Future<void> _open(int index) async {
+  /// Opens section [index]. [jump] for one gone to, from the contents,
+  /// rather than read on to.
+  Future<void> _open(int index, {bool jump = false}) async {
     final sections = _sections;
     if (sections == null || sections.isEmpty) return;
     final bounded = index.clamp(0, sections.length - 1);
@@ -340,6 +356,13 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     });
     if (_scroll.hasClients) _scroll.jumpTo(0);
     if (!widget.keepsPlace) return;
+    if (jump) _chapters.jumped();
+    _settling?.cancel();
+    _settling = Timer(ChapterReading.pause, () {
+      // Read on into the next section: today counts as a day read, for the
+      // widgets' streak.
+      if (_chapters.settled(bounded)) ReadingLogStore().record();
+    });
     try {
       await _settings.setReadingPosition(widget.sourceId, bounded);
       await RecentReadingStore().note(RecentReading(
@@ -403,9 +426,23 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
     return null;
   }
 
+  /// A day marked read on a Home screen widget while this page was open.
+  Future<void> _reloadPlans() async {
+    final plans = await ReadingPlanStore().load();
+    if (!mounted) return;
+    setState(() => _plans = [
+          for (final p in plans)
+            if (p.sourceId == widget.sourceId) p
+        ]);
+  }
+
   Future<void> _markRead(ReadingPlan plan, int day) async {
     final store = ReadingPlanStore();
-    await store.markRead(plan.id, DateTime.now(), day: day);
+    ReadingPlan? read;
+    final kept = await keepPlanChange(
+        mounted ? ScaffoldMessenger.maybeOf(context) : null, () async {
+      read = await store.markRead(plan.id, DateTime.now(), day: day);
+    });
     final plans = await store.load();
     if (!mounted) return;
     setState(() {
@@ -413,11 +450,14 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
         for (final p in plans)
           if (p.sourceId == widget.sourceId) p
       ];
+      // Nothing was marked if the plan was stopped elsewhere meanwhile.
+      final its = read;
+      if (!kept || its == null) return;
       _marked = (
         index: _index,
         plan: plan,
         day: day,
-        text: plan.done + 1 >= plan.days
+        text: its.isFinished
             ? 'Plan read through. Well done.'
             : 'Day ${day + 1} of ${plan.days} read',
       );
@@ -557,8 +597,8 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                               biblePage: opening != null,
                               layout: opening == null
                                   ? null
-                                  : _layout?.chapter(
-                                      _current?['title'] as String?),
+                                  : _layout
+                                      ?.chapter(_current?['title'] as String?),
                               unitTitle: _current?['title'] as String? ??
                                   sections[_index]['title'] as String?,
                               sourceTitle:
@@ -647,7 +687,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
         current: _index,
         onSelect: (index) {
           Navigator.pop(context);
-          _open(index);
+          _open(index, jump: true);
         },
       ),
     );

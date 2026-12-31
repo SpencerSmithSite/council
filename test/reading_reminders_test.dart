@@ -3,7 +3,10 @@ import 'dart:convert';
 import 'package:council/src/services/reading_plans.dart';
 import 'package:council/src/services/reading_reminders.dart';
 import 'package:council/src/widgets/reading_reminder_tiles.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -21,7 +24,8 @@ void main() {
   DateTime at(int hour, [int minute = 0, int day = 13]) =>
       DateTime(2026, 12, day, hour, minute);
 
-  ReadingPlan bible({int done = 1, DateTime? lastDone}) => ReadingPlan(
+  ReadingPlan bible({int done = 1, DateTime? lastDone, int? lastDay}) =>
+      ReadingPlan(
         id: '1',
         name: 'The Bible in a year',
         sourceId: 970,
@@ -32,6 +36,7 @@ void main() {
         done: done,
         started: DateTime(2026),
         lastDone: lastDone,
+        lastDay: lastDay,
       );
 
   ReadingPlan psalter() => ReadingPlan(
@@ -259,7 +264,13 @@ void main() {
     // By the date, days 1 to 3 being 11 to 13 December.
     List<int> kept(ReadingPlan plan) => [
           for (final id in [20261211, 20261212, 20261213])
-            if (ReadingReminderSchedule.staysShown(id, [plan], at(8))) id % 100,
+            if (ReadingReminderSchedule.stillShown(id,
+                    named: const ReminderNames.saying(''),
+                    plans: [plan],
+                    titles: const {},
+                    now: at(8)) !=
+                null)
+              id % 100,
         ];
     ReadingPlan dated(Set<int> read) => ReadingPlan(
           id: '1',
@@ -316,14 +327,314 @@ void main() {
     expect(ReadingReminderSchedule.list(['A', 'B', 'C']), 'A, B and C');
   });
 
+  test('a reminder carries which plans it names', () {
+    ReadingReminder of(ReminderOpening? opening, List<ReminderPart> parts) =>
+        ReadingReminder(
+            when: DateTime(2026, 12, 17, 7),
+            title: '',
+            body: '',
+            opening: opening,
+            names: ReminderNames(parts));
+    const ReminderPart p =
+        (planId: 'p', day: 1, section: 3, name: 'Genesis 4–6');
+    const ReminderPart q = (planId: 'q', day: 0, section: 0, name: 'Psalms 1');
+    // PlanRemindersTest.kt reads these very words.
+    final several = of(null, [p, q]);
+    expect(
+        several.payload,
+        '{"plans":[{"planId":"p","day":1,"section":3,"name":"Genesis 4–6"},'
+        '{"planId":"q","day":0,"section":0,"name":"Psalms 1"}]}');
+    // Written down too, to be known by once it is showing. A widget leaves a
+    // day it can only number, and an older version's words with a guess.
+    const numbered = ReminderNames(
+        [(planId: 'p', day: 3, section: null, name: null)],
+        words: 'Genesis 4–6');
+    final record = ReminderRecord.decode(ReminderRecord(
+        set: {20261214: several.names}, shown: {20261213: numbered}).encode());
+    expect(record.set[20261214]!.parts, [p, q]);
+    expect(record.set[20261214]!.words, isNull);
+    expect(record.shown[20261213]!.parts, numbered.parts);
+    expect(record.shown[20261213]!.words, 'Genesis 4–6');
+    // A tap on it opens Home, and on one plan's opens its portion.
+    expect(ReminderOpening.fromPayload(several.payload), isNull);
+    const opening = ReminderOpening(
+        planId: 'p', sourceId: 970, title: 'The Holy Bible', section: 3);
+    final one = of(opening, [p]).payload;
+    expect(ReminderOpening.fromPayload(one)?.section, 3);
+    expect(jsonDecode(one)['plans'], hasLength(1));
+    // Nothing kept, or nothing that can be read.
+    for (final stored in [
+      null,
+      '',
+      'junk',
+      '[]',
+      '{"set":[],"shown":{"x":1}}'
+    ]) {
+      expect(ReminderRecord.decode(stored).encode(), isNull);
+    }
+  });
+
+  group('a shown reminder for two plans', () {
+    final now = at(8);
+    final read = bible(done: 2, lastDone: now, lastDay: 1);
+    final psalms = ReadingPlan(
+        id: 'q',
+        name: 'Psalms',
+        sourceId: 971,
+        title: 'Psalms',
+        first: 0,
+        count: 10,
+        days: 5,
+        started: DateTime(2026, 12, 1));
+    final titles = {
+      970: [for (var i = 1; i <= 90; i++) 'Genesis $i'],
+      971: [for (var i = 1; i <= 10; i++) 'Psalms $i'],
+    };
+    const both = 'Genesis 4–6 and Psalms 1–2';
+    final ReminderPart p =
+        (planId: read.id, day: 1, section: 3, name: 'Genesis 4–6');
+    const ReminderPart q =
+        (planId: 'q', day: 0, section: 0, name: 'Psalms 1–2');
+    ReadingReminder? left(List<ReminderPart>? named,
+            {List<ReadingPlan>? plans, String body = both}) =>
+        ReadingReminderSchedule.stillShown(20261213,
+            named: named == null
+                ? ReminderNames.saying(body)
+                : ReminderNames(named),
+            plans: plans ?? [read, psalms],
+            titles: titles,
+            now: now);
+
+    test('names only what is still to read', () {
+      final still = left([p, q])!;
+      expect(still.title, 'Psalms');
+      expect(still.body, 'Today: Psalms 1–2');
+      expect(still.opening?.planId, 'q');
+      expect(still.parts, [q]);
+      expect(left([p, q], plans: [bible(done: 1), psalms])!.body, both);
+    });
+
+    test('goes once all it named is read, whatever else is due', () {
+      expect(left([p]), isNull);
+      // The first of the two is read, and its next day isn't what this named.
+      expect(left([p], plans: [bible(done: 2, lastDone: at(8, 12)), psalms]),
+          isNull);
+    });
+
+    test('from an older version is told by its words', () {
+      expect(left(null)!.body, 'Today: Psalms 1–2');
+      expect(left(null, body: 'Today: Genesis 4–6'), isNull);
+      // Words nothing accounts for may be any plan's.
+      expect(
+          left(null, body: 'Genesis 4–6 and Job 1')!.body, 'Today: Psalms 1–2');
+    });
+  });
+
+  /// The plugin's own calls, against what it keeps: `cancel` takes away the
+  /// alarm waiting for a day as well as the one showing.
+  group('set again', () {
+    const channel = MethodChannel('dexterous.com/flutter/local_notifications');
+    const both = 'Genesis 4–6 and Psalms 1–2';
+    // The plugin refuses a time gone by.
+    final now = DateTime(2126, 12, 13, 8);
+    final reminders = ReadingReminders.instance;
+    final read = bible(done: 2, lastDone: now, lastDay: 1);
+    final other = ReadingPlan(
+        id: 'q',
+        name: 'Psalms',
+        sourceId: 971,
+        title: 'Psalms',
+        first: 0,
+        count: 10,
+        days: 5,
+        started: DateTime(2026, 12, 1));
+
+    late Map<int, String> waiting;
+    late Map<int, Map<String, Object?>> showing;
+    late bool blind;
+    late String? record;
+
+    Future<void> setAgain(List<ReadingPlan> plans, {int minutes = 7 * 60}) {
+      SharedPreferences.setMockInitialValues({
+        'reading_plans': jsonEncode([for (final p in plans) p.toJson()]),
+        ReadingReminderSettings.enabledKey: true,
+        ReadingReminderSettings.minutesKey: minutes,
+        if (record case final record?) ReminderRecord.key: record,
+      });
+      return reminders.reschedule(now: now);
+    }
+
+    /// [parts] as the app wrote them down when it set this one.
+    void show(int id, String body, List<ReminderPart>? parts) {
+      showing[id] = {'id': id, 'title': 'Today’s reading', 'body': body};
+      if (parts != null) {
+        record = ReminderRecord(set: {id: ReminderNames(parts)}).encode();
+      }
+    }
+
+    Future<ReminderRecord> recorded() async => ReminderRecord.decode(
+        (await SharedPreferences.getInstance()).getString(ReminderRecord.key));
+
+    setUp(() async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      waiting = {};
+      showing = {};
+      blind = false;
+      record = null;
+      AndroidFlutterLocalNotificationsPlugin.registerWith();
+      ReadingReminders.supportedInTest = true;
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        final args = call.arguments;
+        switch (call.method) {
+          case 'initialize':
+            return true;
+          case 'cancelAllPendingNotifications':
+            waiting.clear();
+          case 'cancelAll':
+            waiting.clear();
+            showing.clear();
+          case 'cancel':
+            waiting.remove(args['id']);
+            showing.remove(args['id']);
+          case 'zonedSchedule':
+            waiting[args['id'] as int] = args['body'] as String;
+          case 'pendingNotificationRequests':
+            return [
+              for (final id in waiting.keys) {'id': id}
+            ];
+          case 'getActiveNotifications':
+            if (blind) throw PlatformException(code: 'no');
+            return [...showing.values];
+          case 'show':
+            showing[args['id'] as int] = {
+              'id': args['id'],
+              'title': args['title'],
+              'body': args['body'],
+              'payload': args['payload'],
+              ...(args['platformSpecifics'] as Map).cast<String, Object?>(),
+            };
+        }
+        return null;
+      });
+      reminders.sectionTitles = (source) async => switch (source) {
+            970 => genesis,
+            971 => psalms,
+            _ => const [],
+          };
+      await reminders.initialise();
+    });
+
+    tearDown(() {
+      ReadingReminders.supportedInTest = false;
+      reminders.sectionTitles = null;
+      reminders.outlook.value = null;
+      debugDefaultTargetPlatformOverride = null;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    const p = (planId: '1', day: 1, section: 3, name: 'Genesis 4–6');
+    const q = (planId: 'q', day: 0, section: 0, name: 'Psalms 1–2');
+
+    test('one taken from the shade leaves this evening’s waiting', () async {
+      show(21261213, 'Today: Genesis 4–6', [p]);
+      // The reader has moved the reminder from 7:00 to 20:00.
+      await setAgain([read, other], minutes: 20 * 60);
+      expect(showing, isEmpty);
+      expect(waiting.keys.first, 21261213);
+      expect(waiting[21261213], 'Today: Psalms 1–2');
+      expect(waiting, hasLength(7));
+    });
+
+    test('one showing drops the plan just read, without a sound', () async {
+      show(21261213, both, [p, q]);
+      await setAgain([read, other]);
+      final still = showing[21261213]!;
+      expect(still['title'], 'Psalms');
+      expect(still['body'], 'Today: Psalms 1–2');
+      expect(still['onlyAlertOnce'], isTrue);
+      // Android bundles it with others as it did, by no key of ours.
+      expect(still['groupKey'], isNull);
+      final named = await recorded();
+      expect(named.shown[21261213]!.parts, [q]);
+      expect(named.set.keys, waiting.keys);
+      expect(ReminderOpening.fromPayload(still['payload'] as String?)?.planId,
+          'q');
+    });
+
+    test('one from an older version goes with a plan finished today', () async {
+      show(21261213, 'Today: Genesis 1–50', null);
+      final last = ReadingPlan(
+          id: '1',
+          name: 'The Bible in a day',
+          sourceId: 970,
+          title: 'The Holy Bible',
+          first: 0,
+          count: 50,
+          days: 1,
+          done: 1,
+          started: DateTime(2026),
+          lastDone: now,
+          lastDay: 0);
+      await setAgain([last, other]);
+      expect(showing, isEmpty);
+    });
+
+    test('one with nothing changed isn’t put up again', () async {
+      show(21261213, both, [p, q]);
+      await setAgain([bible(done: 1), other]);
+      expect(showing[21261213]!.containsKey('onlyAlertOnce'), isFalse);
+      expect(showing[21261213]!['body'], both);
+    });
+
+    test('this morning’s and this evening’s each keep their own plans',
+        () async {
+      show(21261213, 'Today: Genesis 4–6', [p]);
+      record = const ReminderRecord(set: {
+        21261213: ReminderNames([p, q])
+      }, shown: {
+        21261213: ReminderNames([p])
+      }).encode();
+      waiting[21261213] = both;
+      await setAgain([read, other], minutes: 20 * 60);
+      expect(showing, isEmpty);
+      expect((await recorded()).set[21261213]!.parts, [q]);
+      expect((await recorded()).shown, isEmpty);
+    });
+
+    test('with the reminder off nothing is kept', () async {
+      show(21261213, both, [p, q]);
+      waiting[21261214] = both;
+      SharedPreferences.setMockInitialValues({ReminderRecord.key: record!});
+      await reminders.reschedule(now: now);
+      expect(waiting, isEmpty);
+      expect(showing, isEmpty);
+      expect((await recorded()).encode(), isNull);
+    });
+
+    test('failing to look at the shade still sets the days ahead', () async {
+      blind = true;
+      await setAgain([read, other]);
+      expect(waiting, hasLength(6));
+    });
+  });
+
   test('a tap’s payload carries the portion there and back', () {
     const opening = ReminderOpening(
         planId: '1', sourceId: 970, title: 'The Holy Bible', section: 3);
-    final back = ReminderOpening.fromPayload(opening.toPayload());
+    final back = ReminderOpening.fromPayload(jsonEncode(opening.toJson()));
     expect(back?.planId, '1');
     expect(back?.sourceId, 970);
     expect(back?.title, 'The Holy Bible');
     expect(back?.section, 3);
+    // A widget can say which day it is without knowing where that starts.
+    final day = ReminderOpening.fromPayload(
+        '{"plans":[{"planId":"1","day":3}],"planId":"1","sourceId":970,'
+        '"title":"The Holy Bible"}');
+    expect(day?.section, isNull);
+    expect(day?.day, 3);
     expect(ReminderOpening.fromPayload(null), isNull);
     expect(ReminderOpening.fromPayload('junk'), isNull);
   });

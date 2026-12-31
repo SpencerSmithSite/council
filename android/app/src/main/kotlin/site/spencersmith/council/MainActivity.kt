@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.StatFs
 import android.provider.Settings
 import androidx.core.content.FileProvider
@@ -12,8 +13,37 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import site.spencersmith.council.widgets.ReadingWidgets
+import site.spencersmith.council.widgets.WidgetStore
 
 class MainActivity : FlutterActivity() {
+    private var widgets: MethodChannel? = null
+    private val changed: () -> Unit = {
+        runOnUiThread { widgets?.invokeMethod("changed", null) }
+    }
+
+    /** A widget's tap that Dart hasn't taken yet ([ReadingWidgets.OPEN]). */
+    private var link: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // The launch intent stays with the activity, so one put back by the
+        // system, or opened from the recent apps, still carries the tap that
+        // first opened it. That tap was answered then.
+        val replayed = savedInstanceState != null ||
+            intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!replayed) link = linkIn(intent)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        link = linkIn(intent) ?: return
+        widgets?.invokeMethod("tapped", null)
+    }
+
+    private fun linkIn(intent: Intent): String? =
+        if (intent.action == ReadingWidgets.OPEN) intent.dataString else null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
@@ -62,6 +92,44 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        // The Home screen widgets, which draw themselves without Dart: it
+        // says when something they show has changed, takes the taps they open
+        // the app with, hears of a day they mark read in place, and changes
+        // the plans and the log through the store they do.
+        val widgets = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "site.spencersmith.council/widgets",
+        )
+        widgets.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "refresh" -> {
+                    ReadingWidgets.run({ ReadingWidgets.drawAll(applicationContext) })
+                    result.success(null)
+                }
+                "replace" -> {
+                    val (replaced, stored) = WidgetStore(applicationContext).replace(
+                        key = call.argument<String>("key")!!,
+                        expected = call.argument<String>("expected"),
+                        value = call.argument<String>("value")!!,
+                    )
+                    result.success(mapOf("replaced" to replaced, "stored" to stored))
+                }
+                "takeLink" -> {
+                    result.success(link)
+                    link = null
+                }
+                else -> result.notImplemented()
+            }
+        }
+        this.widgets = widgets
+        ReadingWidgets.listen(changed)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        ReadingWidgets.stopListening(changed)
+        widgets = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     private fun installApk(path: String?, result: MethodChannel.Result) {
