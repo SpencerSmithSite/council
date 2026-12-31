@@ -124,6 +124,34 @@ def not_held(conn, works):
     return [w for w in works if (w["url"], w["title"]) not in held]
 
 
+def insert_sections(conn, source_id, units, first_id, tag_ids):
+    """Insert source sections and return the number of tag assignments."""
+    inserted_tags = 0
+    for seq, unit in enumerate(units, 1):
+        next_unit_id = first_id + seq - 1
+        content = unit["content"]
+        # `content_plain` was written here too until it was dropped by
+        # `collapse_content_columns` further down this same file — the two
+        # were byte-identical for 19,381 of 19,771 rows and cost 55 MB.
+        # This insert kept naming it, so anything reusing `insert_works`
+        # after that migration failed on a column that no longer exists.
+        conn.execute(
+            """INSERT INTO content_units
+               (id, source_id, unit_type, unit_number, title, content,
+                sequence, provenance)
+               VALUES (?, ?, 'section', ?, ?, ?, ?, 'primary_text')""",
+            (next_unit_id, source_id, unit.get("number"), unit["title"],
+             content, seq),
+        )
+        for tag_id in tags_for(f"{unit['title']} {content[:4000]}", tag_ids):
+            conn.execute(
+                "INSERT OR IGNORE INTO content_tags (content_unit_id, tag_id) VALUES (?, ?)",
+                (next_unit_id, tag_id),
+            )
+            inserted_tags += 1
+    return inserted_tags
+
+
 def insert_works(conn, works, tag_ids):
     taken_slugs = {r[0] for r in conn.execute("SELECT slug FROM sources")}
     author_slugs = {r[0]: r[1] for r in conn.execute("SELECT slug, id FROM authors")}
@@ -181,29 +209,10 @@ def insert_works(conn, works, tag_ids):
         source_id = cur.lastrowid
         inserted_sources += 1
 
-        for seq, unit in enumerate(work["units"], 1):
-            content = unit["content"]
-            # `content_plain` was written here too until it was dropped by
-            # `collapse_content_columns` further down this same file — the two
-            # were byte-identical for 19,381 of 19,771 rows and cost 55 MB.
-            # This insert kept naming it, so anything reusing `insert_works`
-            # after that migration failed on a column that no longer exists.
-            conn.execute(
-                """INSERT INTO content_units
-                   (id, source_id, unit_type, unit_number, title, content,
-                    sequence, provenance)
-                   VALUES (?, ?, 'section', ?, ?, ?, ?, 'primary_text')""",
-                (next_unit_id, source_id, unit.get("number"), unit["title"],
-                 content, seq),
-            )
-            for tag_id in tags_for(f"{unit['title']} {content[:4000]}", tag_ids):
-                conn.execute(
-                    "INSERT OR IGNORE INTO content_tags (content_unit_id, tag_id) VALUES (?, ?)",
-                    (next_unit_id, tag_id),
-                )
-                inserted_tags += 1
-            next_unit_id += 1
-            inserted_units += 1
+        units = work["units"]
+        inserted_tags += insert_sections(conn, source_id, units, next_unit_id, tag_ids)
+        next_unit_id += len(units)
+        inserted_units += len(units)
 
     return inserted_sources, inserted_units, inserted_tags
 

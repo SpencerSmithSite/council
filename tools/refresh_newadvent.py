@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_corpus import insert_works, tags_for  # noqa: E402
+from build_corpus import insert_sections, insert_works  # noqa: E402
 from load_ccel import first_free_id, published_mark  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -79,22 +79,7 @@ def replace_units(conn, source_id, units, tag_ids):
     )
     conn.execute("DELETE FROM content_units WHERE source_id = ?", (source_id,))
 
-    for sequence, unit in enumerate(units, 1):
-        conn.execute(
-            """INSERT INTO content_units
-               (id, source_id, unit_type, unit_number, title, content,
-                sequence, provenance)
-               VALUES (?, ?, 'section', ?, ?, ?, ?, 'primary_text')""",
-            (next_id, source_id, unit.get("number"), unit["title"],
-             unit["content"], sequence),
-        )
-        for tag_id in tags_for(f"{unit['title']} {unit['content'][:4000]}", tag_ids):
-            conn.execute(
-                "INSERT OR IGNORE INTO content_tags "
-                "(content_unit_id, tag_id) VALUES (?, ?)",
-                (next_id, tag_id),
-            )
-        next_id += 1
+    insert_sections(conn, source_id, units, next_id, tag_ids)
 
 
 def main():
