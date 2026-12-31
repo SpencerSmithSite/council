@@ -1,3 +1,4 @@
+import Dispatch
 import Foundation
 import Synchronization
 import Testing
@@ -124,6 +125,22 @@ struct CloudSpeechTests {
         #expect(VoiceListServer.asked.withLock { $0 } == 2, "a list once fetched is kept")
     }
 
+    @Test @MainActor func anOldKeyCannotRepopulateTheVoiceList() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [VoiceKeyChangeServer.self]
+        let secrets = InMemorySecretStore()
+        let engine = CloudSpeechEngine(secrets: secrets, session: URLSession(configuration: config),
+                                       cacheDirectory: nil)
+        try engine.setElevenLabsKey("old-key")
+        let old = Task { await engine.voices() }
+        var started = VoiceKeyChangeServer.started.stream.makeAsyncIterator()
+        _ = await started.next()
+        try engine.setElevenLabsKey("new-key")
+        VoiceKeyChangeServer.reply.signal()
+        #expect(await old.value.isEmpty)
+        #expect(await engine.voices().map(\.name) == ["New voice"])
+    }
+
     @Test func refusalsSayWhatToDo() {
         let body = Data(#"{"error":{"message":"API key not valid"}}"#.utf8)
         let error = CloudSpeechRequest.failure(status: 401, body: body, provider: .gemini)
@@ -188,6 +205,34 @@ private final class VoiceListServer: URLProtocol, @unchecked Sendable {
                                        headerFields: ["Content-Type": "application/json"])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(#"{"voices":[{"voice_id":"r1","name":"Rachel - Calm"}]}"#.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+/// Holds the old account's answer until the test has saved the new key.
+private final class VoiceKeyChangeServer: URLProtocol, @unchecked Sendable {
+    static let started = AsyncStream<Void>.makeStream()
+    static let reply = DispatchSemaphore(value: 0)
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let old = request.value(forHTTPHeaderField: "xi-api-key") == "old-key"
+        if old {
+            Self.started.continuation.yield(())
+            guard Self.reply.wait(timeout: .now() + 5) == .success else {
+                client?.urlProtocol(self, didFailWithError: URLError(.timedOut))
+                return
+            }
+        }
+        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1",
+                                       headerFields: ["Content-Type": "application/json"])!
+        let name = old ? "Old voice" : "New voice"
+        let body = Data(#"{"voices":[{"voice_id":"demo","name":"\#(name)"}]}"#.utf8)
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: body)
         client?.urlProtocolDidFinishLoading(self)
     }
 }
