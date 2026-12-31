@@ -18,6 +18,7 @@ Dry run by default.
 """
 
 import argparse
+import bisect
 import re
 import sqlite3
 import sys
@@ -85,7 +86,9 @@ def choose_break(text, start, paragraphs, sentences):
     # point, so chunks don't collapse to tiny fragments.
     floor = start + TARGET_CHARS // 2
     for candidates in (paragraphs, sentences):
-        usable = [p for p in candidates if floor <= p <= hard_limit]
+        # The offsets are in order, so only the window is looked at.
+        usable = candidates[bisect.bisect_left(candidates, floor):
+                            bisect.bisect_right(candidates, hard_limit)]
         if usable:
             # Closest to the target length.
             return min(usable, key=lambda p: abs(p - ideal))
@@ -113,12 +116,12 @@ def chunk_spans(text):
 
 
 def build(conn, write):
-    units = conn.execute(
-        "SELECT id, content FROM content_units ORDER BY id"
-    ).fetchall()
-
+    # Read as it goes: the text of the whole corpus is most of a gigabyte.
+    units = 0
     rows = []
-    for unit_id, content in units:
+    for unit_id, content in conn.execute(
+            "SELECT id, content FROM content_units ORDER BY id"):
+        units += 1
         text = content or ""
         for seq, (start, end) in enumerate(chunk_spans(text), 1):
             if seq >= CHUNKS_PER_UNIT:
@@ -128,7 +131,7 @@ def build(conn, write):
             rows.append((unit_id * CHUNKS_PER_UNIT + seq, unit_id, seq, start, end))
 
     lengths = [end - start for _, _, _, start, end in rows]
-    print(f"{len(units)} units -> {len(rows)} chunks")
+    print(f"{units} units -> {len(rows)} chunks")
     print(f"  mean {sum(lengths) / len(lengths):.0f} chars, max {max(lengths)}")
     print(f"  units yielding >1 chunk: "
           f"{len({u for _, u, s, _, _ in rows if s > 1})}")
@@ -142,11 +145,17 @@ def build(conn, write):
         return
 
     conn.executescript(SCHEMA)
-    conn.execute("DELETE FROM content_chunks")
+    # Only what differs. Most runs follow one new or corrected work, and every
+    # other chunk is already there under the same id.
+    wanted = set(rows)
+    held = set(conn.execute(
+        "SELECT id, content_unit_id, sequence, char_start, char_end FROM content_chunks"))
+    stale, fresh = held - wanted, sorted(wanted - held)
+    conn.executemany("DELETE FROM content_chunks WHERE id = ?", ((row[0],) for row in stale))
     conn.executemany(
         """INSERT INTO content_chunks (id, content_unit_id, sequence, char_start, char_end)
            VALUES (?, ?, ?, ?, ?)""",
-        rows,
+        fresh,
     )
 
     # Embeddings outlive their chunk when a unit is removed. Drop the orphans
@@ -161,8 +170,9 @@ def build(conn, write):
         print(f"  removed {orphaned} orphaned embeddings")
 
     conn.commit()
-    conn.execute("VACUUM")
-    print(f"wrote {len(rows)} chunks")
+    if stale or fresh or orphaned:
+        conn.execute("VACUUM")
+    print(f"wrote {len(fresh)} chunks, {len(rows) - len(fresh)} already there")
 
 
 def main():
