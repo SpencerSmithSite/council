@@ -783,11 +783,12 @@ def path_for(entry):
     return CACHE / f"{author_slug}__{work_id}.txt"
 
 
-def fetch():
+def fetch(entries=None):
+    entries = WORKS if entries is None else entries
     CACHE.mkdir(parents=True, exist_ok=True)
-    pending = [e for e in WORKS if not path_for(e).exists()]
-    print(f"{len(WORKS)} works, {len(pending)} to fetch "
-          f"({len(WORKS) - len(pending)} cached)\n")
+    pending = [e for e in entries if not path_for(e).exists()]
+    print(f"{len(entries)} works, {len(pending)} to fetch "
+          f"({len(entries) - len(pending)} cached)\n")
 
     for i, entry in enumerate(pending, 1):
         author_slug, work_id, _, _ = entry

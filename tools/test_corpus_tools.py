@@ -37,6 +37,7 @@ import ingest_brethren  # noqa: E402
 import ingest_ccel  # noqa: E402
 import ingest_gutenberg  # noqa: E402
 import ingest_orthodox  # noqa: E402
+import ingest_owen  # noqa: E402
 import ingest_reformation  # noqa: E402
 import ingest_schaff  # noqa: E402
 import ingest_summa  # noqa: E402
@@ -1270,6 +1271,22 @@ class Packs(unittest.TestCase):
                 self.conn, {1: "f-rest", 2: "f-rest"})
         self.assertEqual((same, moved), (4, 5))
         self.assertEqual(ledger["sources"]["2"]["fragment"], "f-rest")
+
+
+class OwenExportTests(unittest.TestCase):
+    def test_fetch_requests_the_owen_exports_directly(self):
+        with TemporaryDirectory() as directory:
+            cache = Path(directory)
+            with (mock.patch.object(ingest_owen, "WITNESS_CACHE", cache),
+                  mock.patch.object(ingest_owen, "GOOLD", {}),
+                  mock.patch.object(ingest_owen, "WORK_IDS", {"sample"}),
+                  mock.patch.object(ingest_owen, "entry_for", return_value=("owen", "sample", "", "")),
+                  mock.patch.object(ingest_owen.reformation, "CACHE", cache),
+                  mock.patch.object(ingest_owen.reformation, "fetch") as fetch):
+                ingest_owen.fetch()
+                fetch.assert_called_once_with([("owen", "sample", "", "")])
+                with self.assertRaisesRegex(SystemExit, "Missing Owen exports: sample"):
+                    ingest_owen.parse()
 
 
 if __name__ == "__main__":
