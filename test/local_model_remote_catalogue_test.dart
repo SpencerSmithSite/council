@@ -2,11 +2,24 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 
 import 'package:council/src/services/inference/local_model_backend.dart';
 import 'package:council/src/services/inference/local_model_catalogue.dart';
 import 'package:council/src/services/inference/local_model_upgrade.dart';
 import 'package:council/src/services/updates/app_version.dart';
+
+class _SupportDirectory extends PathProviderPlatform {
+  _SupportDirectory(this.path);
+
+  final String path;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => path;
+}
 
 /// The published model list (`models/catalogue.json`, served from the site as
 /// `council/models.json`) and how the app reads it.
@@ -28,6 +41,35 @@ void main() {
       (model['builds'] as Map)['litertlm'] as Map<String, dynamic>;
 
   tearDown(() => LocalModelCatalogue.debugSet(active: null));
+
+  test('an invalid cache timestamp does not prevent refreshing', () async {
+    final directory = await Directory.systemTemp.createTemp('model-catalogue-');
+    final originalProvider = PathProviderPlatform.instance;
+    PathProviderPlatform.instance = _SupportDirectory(directory.path);
+    addTearDown(() async {
+      PathProviderPlatform.instance = originalProvider;
+      await directory.delete(recursive: true);
+    });
+    PackageInfo.setMockInitialValues(
+      appName: 'Council', packageName: 'council', version: '2026.12.10',
+      buildNumber: '1', buildSignature: '',
+    );
+
+    final cache = File('${directory.path}/local_models.json');
+    await cache.writeAsString('{"checked":7}');
+    var requests = 0;
+    final client = MockClient((request) async {
+      requests++;
+      return http.Response(json.encode(shipped()), 200);
+    });
+    addTearDown(client.close);
+
+    await LocalModelCatalogue.refresh(client: client);
+    expect(requests, 1);
+    final refreshed = json.decode(await cache.readAsString()) as Map;
+    expect(refreshed['checked'], isA<String>());
+    expect(refreshed['catalogue'], isA<Map>());
+  });
 
   test('the published list keeps faith with the built-in one', () {
     // The site serves models/catalogue.json from main. Every built-in model
