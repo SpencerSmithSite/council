@@ -616,3 +616,35 @@ struct LiveUpdateManifestTests {
         #expect(release([26]).runs(on: nil))
     }
 }
+
+@Suite struct UpdateDownloadTransportTests {
+    @Test func aSmallDownloadEmitsProgressBeforeTheFullBuffer() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [SmallDownloadServer.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let transport = UpdateDownloadTransport(session: session)
+        let url = URL(string: "https://example.org/installer")!
+        let response = try await transport.send(URLRequest(url: url))
+
+        var chunks: [Data] = []
+        for try await chunk in response.body { chunks.append(chunk) }
+        #expect(chunks.first == Data([1]))
+        #expect(chunks.reduce(into: Data(), { $0.append($1) }) == Data([1, 2]))
+    }
+}
+
+private final class SmallDownloadServer: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1",
+                                       headerFields: ["Content-Length": "2"])!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data([1]))
+        client?.urlProtocol(self, didLoad: Data([2]))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
