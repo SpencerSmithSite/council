@@ -101,7 +101,9 @@ def tags_for(text, tag_ids):
     lower = normalize(text).lower()
     found = set()
     for keyword, slug in TAG_KEYWORDS.items():
-        if slug in tag_ids and re.search(rf"\b{re.escape(keyword)}(s|es)?\b", lower):
+        # The plain look first: most texts lack most keywords, and it is far
+        # cheaper than the pattern.
+        if slug in tag_ids and keyword in lower and re.search(rf"\b{re.escape(keyword)}(s|es)?\b", lower):
             found.add(tag_ids[slug])
     return found
 
