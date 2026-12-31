@@ -207,7 +207,7 @@ struct ReadView: View {
                 // inside it. Left out where it would only repeat that name.
                 if branch.showsHeader {
                     Section {} header: {
-                        BranchHeader(title: branch.name)
+                        QuietLabel(verbatim: branch.name).quietListHeader()
                     }
                 }
                 ForEach(branch.traditions) { tradition in
@@ -626,19 +626,6 @@ private struct ShelfSectionHeader: View {
             }
         }
         .quietListHeader()
-    }
-}
-
-/// The name of a branch of the church, over the traditions inside it: the
-/// Quiet design's spaced capitals in the secondary ink, as in Flutter. It
-/// outranks the serif tradition names below it by standing apart, not by
-/// colour or size.
-private struct BranchHeader: View {
-    let title: String
-
-    var body: some View {
-        QuietLabel(verbatim: title)
-            .quietListHeader()
     }
 }
 
