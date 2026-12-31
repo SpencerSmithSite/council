@@ -40,6 +40,10 @@ jobs:
           - name: Build for iOS Simulator
             action: build
             destination: generic/platform=iOS Simulator
+            # Apple silicon only. A generic Simulator destination builds every
+            # architecture whatever the project says, so the whole app and MLX
+            # were compiled a second time for Intel Macs, which nothing here runs.
+            settings: ARCHS=arm64
           # MLX compiles Metal kernels per SDK. The Simulator build cannot
           # exercise the iOS device kernels or run the local MLX backend.
           - name: Build for iOS
@@ -104,7 +108,7 @@ jobs:
           XCODE_ACTION: ${{ matrix.action }}
           XCODE_DESTINATION: ${{ matrix.destination }}
         run: >
-          xcodebuild "$XCODE_ACTION"
+          xcodebuild "$XCODE_ACTION" ${{ matrix.settings }}
           -project apple/Council.xcodeproj -scheme Council
           -destination "$XCODE_DESTINATION"
           -derivedDataPath apple/.build/DerivedData
