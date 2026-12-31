@@ -503,9 +503,8 @@ public struct ReadingPace: Sendable, Hashable, Identifiable {
         for perDay in [1, 2, 3, 5] where perDay <= count {
             let days = (count + perDay - 1) / perDay
             guard byDays[days] == nil else { continue }
-            let noun = perDay == 1 ? unit : "\(unit)s"
-            let amount = perDay == 1 ? "One" : "\(perDay)"
-            byDays[days] = ReadingPace(days: days, label: "\(amount) \(noun) a day",
+            let label = perDay == 1 ? "One \(unit) a day" : describe(count, days, unit: unit)
+            byDays[days] = ReadingPace(days: days, label: label,
                                        detail: days == 1 ? "1 day" : "\(days) days")
         }
         for (days, name) in [(365, "In a year"), (90, "In three months"), (30, "In a month")]
