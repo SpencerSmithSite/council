@@ -58,6 +58,8 @@ class HybridRanker {
     double proximityWeight = 0.5,
     int? limit,
   }) {
+    if (limit != null && limit <= 0) return [];
+
     final scores = <int, double>{};
 
     void accumulate(List<int> ranking, double weight) {

@@ -80,6 +80,15 @@ void main() {
       expect(fused.length, 3);
     });
 
+    test('returns no results for a non-positive limit', () {
+      for (final limit in [0, -1]) {
+        expect(
+          HybridRanker.fuse(lexical: [1], semantic: [2], limit: limit),
+          isEmpty,
+        );
+      }
+    });
+
     test('is deterministic when scores tie', () {
       final a = HybridRanker.fuse(lexical: [5, 3], semantic: [3, 5]);
       final b = HybridRanker.fuse(lexical: [5, 3], semantic: [3, 5]);

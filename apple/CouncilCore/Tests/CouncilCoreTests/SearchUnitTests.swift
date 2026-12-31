@@ -1894,6 +1894,12 @@ struct QueryShapingTests {
 
 @Suite("Hybrid ranker")
 struct HybridRankerTests {
+    @Test func nonPositiveLimitReturnsNoResults() {
+        for limit in [0, -1] {
+            #expect(HybridRanker.fuse(lexical: [1], semantic: [2], limit: limit).isEmpty)
+        }
+    }
+
     @Test func agreementPromotesAndDuplicatesCountOnce() {
         #expect(HybridRanker.fuse(lexical: [1, 2, 2], semantic: [2, 3]) == [2, 1, 3])
         // Exact ties break by ascending id.
