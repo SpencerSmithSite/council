@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The launch window before Flutter's first frame on Android 5 to 11: Quiet's
-     page, light or dark through values-night, like drawable/launch_background.xml. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/launch_page" />
-</layer-list>
