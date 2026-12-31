@@ -3,10 +3,10 @@
 /// A time today, a weekday this week, a date beyond that. Deliberately not
 /// "3 days ago": relative phrasing reads well in a feed and badly in a list
 /// someone is scanning for the thing they wrote on Sunday.
-String formatWhen(DateTime when) {
-  final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
-  final day = DateTime(when.year, when.month, when.day);
+String formatWhen(DateTime when, {DateTime? reference}) {
+  final now = reference ?? DateTime.now();
+  final today = DateTime.utc(now.year, now.month, now.day);
+  final day = DateTime.utc(when.year, when.month, when.day);
   final difference = today.difference(day).inDays;
 
   if (difference == 0) {
