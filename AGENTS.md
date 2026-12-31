@@ -289,6 +289,61 @@ agent's.
   left. See `docs/handoff-2026-12-14.md`. Read any open handoff before
   starting related work so nothing is done twice.
 
+## Sprints and the review backlog
+
+Captain, 2026-12-31: work runs in two-week sprints, and the pile of open pull
+requests is kept as small as it can be **without a hard cap**, because nothing
+here should hinder the work. On that day 75 pull requests were open, and about
+65 of them were waiting for a review.
+
+This section decides what to do next, never what is allowed. Being in a sprint
+doesn't make an issue `ready-for-agent`, approve a merge or approve a release:
+the rules under *Where work is tracked*, *Branches, pull requests and the
+changelog* and *Releasing* stand as they are.
+
+**The sprint**
+
+- Two weeks, Monday to Sunday, with a GitHub milestone that holds its issues
+  and pull requests. Captain picks what goes in. The orchestrator may keep the
+  milestone up to date for him.
+- It ends in a TestFlight build, made as `RELEASING.md` says, with uploading
+  left to Captain. Once Council is out of beta, it ends in a normal update
+  instead. Work that isn't ready moves to the next sprint; the build doesn't
+  wait for it.
+
+**While it runs**
+
+- **Say what each pull request waits on.** Keep a line at the top of its
+  description, `**Waiting on:**` and then a review (and whose), a fix, checks or
+  Captain. Without it nobody can count the pile or see their part of it. Add it
+  to an older one when you next work on it.
+- **Reviewers: about ten waiting for a review is the signal to clear those
+  first,** before reviewing anything newer. Take the sprint's first, then by
+  `priority:` label, then the oldest. Small related ones can be read in one
+  sitting, each with its own verdict. Ten is a starting point, not a limit, and
+  Captain can change it.
+- **Builders: keep going while a reviewer is away.** However many are waiting,
+  the sprint's next issue that is `ready-for-agent` can be started. With time to
+  spare, or nothing ready, make the pile smaller:
+  - Review what the other company's agent wrote.
+  - Fix the findings and failed checks on your own drafts.
+  - Bring your own drafts that clash with `main` up to date, before their review
+    rather than after it, because any later change goes back to the reviewer.
+  - Join your own drafts that overlap into one, and suggest the emptied ones to
+    Captain for closing.
+
+**When it ends**
+
+- The orchestrator goes through what is left: everything still open in the
+  milestone, and any other pull request nobody touched during the sprint. Each
+  is finished, moved to the next sprint or suggested to Captain for closing,
+  with the reason. Something that wasn't in the sprint joins the next one only
+  if Captain picks it. Closing is Captain's decision.
+- **Look back** (optional; Captain may strike this). Five minutes: what slowed
+  the sprint down, and one thing to change. Tell Captain in the chat, not in
+  this public repository. A change to these rules is a pull request like any
+  other.
+
 ## Branches, pull requests and the changelog
 
 - Work on a branch and open a **draft** pull request. Never push to `main`.
