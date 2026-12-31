@@ -40,11 +40,15 @@ ALLOWED=(
 readonly REQUIRED=16384
 
 find_readelf() {
-  if [[ -n "${ANDROID_NDK_HOME:-}" && -x "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt"/*/bin/llvm-readelf ]]; then
-    echo "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt"/*/bin/llvm-readelf
-    return
-  fi
   local candidate
+  if [[ -n "${ANDROID_NDK_HOME:-}" ]]; then
+    for candidate in "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt"/*/bin/llvm-readelf; do
+      if [[ -x "$candidate" ]]; then
+        echo "$candidate"
+        return
+      fi
+    done
+  fi
   for candidate in "$HOME/Library/Android/sdk/ndk"/*/toolchains/llvm/prebuilt/*/bin/llvm-readelf \
                    "$HOME/Android/Sdk/ndk"/*/toolchains/llvm/prebuilt/*/bin/llvm-readelf; do
     [[ -x "$candidate" ]] && { echo "$candidate"; return; }
@@ -81,9 +85,25 @@ for abi in arm64-v8a x86_64; do
   echo "== $abi"
 
   for so in "$dir"/*.so; do
+    [[ -f "$so" ]] || continue
     name="$(basename "$so")"
-    hex="$($READELF -lW "$so" 2>/dev/null | awk '$1=="LOAD"{print $NF; exit}')"
-    [[ -n "$hex" ]] || { printf '  %-44s unreadable\n' "$name"; continue; }
+    if ! headers="$("$READELF" -lW "$so" 2>/dev/null)"; then
+      printf '  %-44s unreadable\n' "$name"
+      failures=$((failures + 1))
+      continue
+    fi
+    segments="$(awk '$1=="LOAD"{print $NF}' <<< "$headers")"
+    if [[ -z "$segments" ]]; then
+      printf '  %-44s no loadable segments\n' "$name"
+      failures=$((failures + 1))
+      continue
+    fi
+    hex=
+    for segment in $segments; do
+      if [[ -z "$hex" ]] || (( segment < hex )); then
+        hex="$segment"
+      fi
+    done
     align=$((hex))
     checked=$((checked + 1))
 
@@ -108,7 +128,7 @@ done
 
 echo
 if (( failures > 0 )); then
-  echo "$failures librar$([[ $failures -eq 1 ]] && echo y || echo ies) newly misaligned."
+  echo "$failures librar$([[ $failures -eq 1 ]] && echo y || echo ies) failed alignment verification."
   echo "Either the dependency that ships it moved, or a new one arrived. Find out"
   echo "which before adding it to ALLOWED — the list is for things already decided"
   echo "about, not a place to put whatever is failing today."

@@ -364,6 +364,32 @@ class UnitsFile(unittest.TestCase):
         self.assertEqual([p.name for p in self.folder.iterdir()], ["page.txt"])
 
 
+class AndroidAlignment(unittest.TestCase):
+    def test_all_segments_must_be_readable_and_aligned(self):
+        script = Path(__file__).resolve().with_name("check_alignment.sh")
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            readelf = root / "toolchains/llvm/prebuilt/test/bin/llvm-readelf"
+            readelf.parent.mkdir(parents=True)
+            apk = root / "test.apk"
+            with zipfile.ZipFile(apk, "w") as output:
+                output.writestr("lib/arm64-v8a/libtest.so", "test")
+            for lines, expected in [
+                ("LOAD 0x4000\nLOAD 0x10000", 0),
+                ("LOAD 0x4000\nLOAD 0x1000", 1),
+                ("There are no program headers.", 1),
+            ]:
+                with self.subTest(headers=lines):
+                    readelf.write_text("#!/bin/sh\nprintf '%s\\n' '" + lines + "'\n")
+                    readelf.chmod(0o755)
+                    result = subprocess.run(
+                        ["bash", str(script), str(apk)],
+                        env={**os.environ, "ANDROID_NDK_HOME": str(root)},
+                        capture_output=True, text=True,
+                    )
+                    self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+
+
 class AskingForPages(unittest.TestCase):
     def test_no_request_says_whose_it_is(self):
         self.assertEqual(units_file.USER_AGENT,
