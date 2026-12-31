@@ -64,13 +64,6 @@ void main() {
       (e) => !e.toString().contains('Update the app'),
       'any failure but the compatibility one'));
 
-  test('a pack built by a different embedding model is refused', () async {
-    await expectLater(
-      install('some-other-model-v9'),
-      throwsA(isA<PackException>()),
-    );
-  });
-
   test('the refusal tells the reader what to do about it', () async {
     try {
       await install('some-other-model-v9');
