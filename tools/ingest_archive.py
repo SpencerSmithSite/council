@@ -45,6 +45,7 @@ import argparse
 import json
 import re
 import subprocess
+import tempfile
 import sys
 import time
 from pathlib import Path
@@ -388,7 +389,8 @@ def wanted():
 def fetch():
     CACHE.mkdir(parents=True, exist_ok=True)
     for identifier in dict.fromkeys(wanted()):
-        if path_for(identifier).exists():
+        path = path_for(identifier)
+        if path.is_file() and path.stat().st_size > 0:
             print(f"  cached   {identifier}")
             continue
         ok, why = usable(identifier)
@@ -397,16 +399,21 @@ def fetch():
             continue
         url = (f"https://archive.org/download/{identifier}/"
                f"{identifier}_djvu.txt")
-        if curl(url, path_for(identifier)) is None and not path_for(identifier).exists():
-            print(f"  FAILED   {identifier}", file=sys.stderr)
-            continue
-        print(f"  fetched  {identifier:<28} {path_for(identifier).stat().st_size:>9,} bytes"
+        with tempfile.TemporaryDirectory(dir=CACHE) as work:
+            partial = Path(work) / "download"
+            if curl(url, partial) is None or not partial.is_file() or not partial.stat().st_size:
+                print(f"  FAILED   {identifier}", file=sys.stderr)
+                continue
+            partial.replace(path)
+        print(f"  fetched  {identifier:<28} {path.stat().st_size:>9,} bytes"
               f"  published {why}")
 
 
 def load(identifier):
     path = path_for(identifier)
-    return path.read_text(encoding="utf-8", errors="replace") if path.exists() else None
+    if path.is_file() and path.stat().st_size > 0:
+        return path.read_text(encoding="utf-8", errors="replace")
+    return None
 
 
 def survey():

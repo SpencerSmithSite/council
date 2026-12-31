@@ -1272,5 +1272,31 @@ class Packs(unittest.TestCase):
         self.assertEqual(ledger["sources"]["2"]["fragment"], "f-rest")
 
 
+class ArchiveCacheTests(unittest.TestCase):
+    def test_failed_and_empty_downloads_do_not_enter_the_cache(self):
+        with TemporaryDirectory() as directory:
+            cache = Path(directory)
+            (cache / "empty.txt").touch()
+
+            def download(url, path):
+                identifier = url.split("/")[-2]
+                if identifier == "empty":
+                    path.touch()
+                    return b""
+                path.write_text("complete" if identifier == "good" else "partial")
+                return b"" if identifier == "good" else None
+
+            with (mock.patch.object(ingest_archive, "CACHE", cache),
+                  mock.patch.object(ingest_archive, "wanted", return_value=["bad", "empty", "good"]),
+                  mock.patch.object(ingest_archive, "usable", return_value=(True, "test edition")),
+                  mock.patch.object(ingest_archive, "curl", side_effect=download) as curl):
+                ingest_archive.fetch()
+                self.assertIsNone(ingest_archive.load("empty"))
+
+            self.assertEqual(curl.call_count, 3)
+            self.assertEqual({p.name for p in cache.iterdir()}, {"good.txt", "empty.txt"})
+            self.assertEqual((cache / "good.txt").read_text(), "complete")
+
+
 if __name__ == "__main__":
     unittest.main()
