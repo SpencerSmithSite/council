@@ -193,6 +193,9 @@ def parse_catechism(text, count=None):
 
         a_match = ANSWER_RE.match(line)
         if a_match:
+            answer_number = a_match.group(1)
+            if answer_number and int(answer_number) != number:
+                sys.exit(f"REFUSED: answer {answer_number} follows question {number}.")
             answer = [a_match.group(2)]
             mode = "a"
             continue

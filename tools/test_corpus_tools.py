@@ -39,6 +39,7 @@ import ingest_gutenberg  # noqa: E402
 import ingest_orthodox  # noqa: E402
 import ingest_reformation  # noqa: E402
 import ingest_schaff  # noqa: E402
+import ingest_standards  # noqa: E402
 import ingest_summa  # noqa: E402
 import ingest_usfm  # noqa: E402
 import ingest_wikisource  # noqa: E402
@@ -1270,6 +1271,16 @@ class Packs(unittest.TestCase):
                 self.conn, {1: "f-rest", 2: "f-rest"})
         self.assertEqual((same, moved), (4, 5))
         self.assertEqual(ledger["sources"]["2"]["fragment"], "f-rest")
+
+
+class CatechismAnswerNumberTests(unittest.TestCase):
+    def test_rejects_answer_number_that_does_not_match_its_question(self):
+        question = "Q1. What does this example teach?\n"
+        with self.assertRaisesRegex(SystemExit, "answer 2 follows question 1"):
+            ingest_standards.parse_catechism(question + "A2. The answer.", count=1)
+        numbered = ingest_standards.parse_catechism(question + "A1. The answer.", count=1)
+        unnumbered = ingest_standards.parse_catechism(question + "A. The answer.", count=1)
+        self.assertEqual(numbered, unnumbered)
 
 
 if __name__ == "__main__":
