@@ -56,9 +56,7 @@ void main() {
         idSpace: DatabaseService.idSpace,
       );
     }
-    await db.semantic?.reload();
     packs.dispose();
-
   });
 
   Future<List<Map<String, dynamic>>> retrieve(String question) =>
@@ -506,15 +504,15 @@ void hybridTests() {
   setUpAll(() async {
     db = DatabaseService();
     await db.initialize();
-    db.semantic = await SemanticSearch.tryLoad(db.database);
+    db.semantic = SemanticSearch(db.database);
   });
 
-  test('semantic search is actually available', () {
-    expect(db.semantic, isNotNull,
+  test('semantic search is actually available', () async {
+    final vectors = await db.semantic!.load();
+    expect(vectors, isNotNull,
         reason: 'the model should load on a supported platform');
     // The core corpus carries 2,683 vectors; the full library carries 54,854.
-    expect(db.semantic!.vectorCount,
-        greaterThan(_packsUrl.isEmpty ? 2000 : 50000));
+    expect(vectors, greaterThan(_packsUrl.isEmpty ? 2000 : 50000));
   });
 
   test('answers a question whose words are not in the answer', () async {

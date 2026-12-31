@@ -61,7 +61,7 @@ struct RetrievalSmokeTests {
 
     @Test func liveIndexHoldsEveryEmbeddedChunk() async throws {
         let semantic = try await LiveSemantic.get()
-        #expect(await semantic.vectorCount == GoldenSearch.fixture.corpus.vectorIndexLength)
+        #expect(semantic.vectorCount == GoldenSearch.fixture.corpus.vectorIndexLength)
     }
 
     @Test("real encoder end to end", arguments: smokeQueries)
@@ -95,19 +95,78 @@ struct RetrievalSmokeTests {
         #expect(vector == (try semantic.encoder.embed(tokenIds: golden.tokenIds)))
     }
 
-    @Test func reloadKeepsAnsweringAndPicksUpTheCorpus() async throws {
-        let semantic = try await LiveSemantic.get()
-        let before = await semantic.vectorCount
-        let retrieval = Retrieval(database: GoldenCorpus.database, semantic: semantic)
-        // Overlapping reloads, as two installs in quick succession start;
-        // queries keep answering meanwhile.
-        async let first: Void = semantic.reload()
-        async let second: Void = retrieval.contentDidChange()
-        let ranked = try await semantic.rankedUnits(for: "grace", limit: 5)
-        try await first
-        await second
-        #expect(ranked.count == 5)
-        #expect(await semantic.vectorCount == before)
+    // MARK: - When the engine loads
+
+    private static let question = "How is a person saved?"
+    private static let limit = GoldenSearch.fixture.parameters.ragLimit
+
+    @Test func theEngineLoadsForTheFirstQuestionAndNotBefore() async throws {
+        let loader = CountingLoader()
+        let retrieval = Retrieval(database: GoldenCorpus.database, loadSemantic: { await loader.load() })
+        _ = try await retrieval.search("baptism", limit: Self.limit)
+        // Collections added and removed before anyone asks cost nothing either.
+        await retrieval.contentDidChange()
+        #expect(await loader.loads == 0)
+
+        let rag = try await retrieval.retrieve(Self.question, limit: Self.limit)
+        #expect(rag.semanticAvailable)
+        #expect(rag.semantic == [1])
+        #expect(await loader.loads == 1)
+    }
+
+    /// Asked together while the load is held back, so an answer without the
+    /// semantic ranking is one that didn't wait.
+    @Test(.timeLimit(.minutes(1))) func questionsWaitForOneLoadAndShareIt() async throws {
+        let loader = CountingLoader()
+        await loader.hold()
+        let retrieval = Retrieval(database: GoldenCorpus.database, loadSemantic: { await loader.load() })
+        async let first = retrieval.retrieve(Self.question, limit: Self.limit)
+        async let second = retrieval.retrieve(Self.question, limit: Self.limit)
+        try await loader.waitForLoads(1)
+        await loader.release()
+        let answers = try await [first, second]
+        #expect(answers.map(\.semantic) == [[1], [1]])
+        #expect(try await retrieval.retrieve(Self.question, limit: Self.limit).semantic == [1])
+        #expect(await loader.loads == 1)
+    }
+
+    @Test func theEngineLoadsAgainAfterTheLibraryChanges() async throws {
+        let loader = CountingLoader()
+        let retrieval = Retrieval(database: GoldenCorpus.database, loadSemantic: { await loader.load() })
+        await retrieval.semanticEngine()
+        await retrieval.contentDidChange()
+        await retrieval.contentDidChange()
+        // Not until it is needed.
+        #expect(await loader.loads == 1)
+        #expect(try await retrieval.retrieve(Self.question, limit: Self.limit).semantic == [2])
+        #expect(await loader.loads == 2)
+    }
+
+    /// The engine reads the corpus as it loads. A collection added meanwhile
+    /// must not stay out of it until the app is next opened.
+    @Test(.timeLimit(.minutes(1))) func aChangeDuringALoadLeavesNoOldEngineBehind() async throws {
+        let loader = CountingLoader()
+        await loader.hold()
+        let retrieval = Retrieval(database: GoldenCorpus.database, loadSemantic: { await loader.load() })
+        async let before = retrieval.retrieve(Self.question, limit: Self.limit)
+        try await loader.waitForLoads(1)
+        await retrieval.contentDidChange()
+        async let after = retrieval.retrieve(Self.question, limit: Self.limit)
+        try await loader.waitForLoads(2)
+        await loader.release()
+        let answers = try await [before, after]
+        #expect(answers.map(\.semantic) == [[1], [2]])
+        #expect(try await retrieval.retrieve(Self.question, limit: Self.limit).semantic == [2])
+        #expect(await loader.loads == 2)
+    }
+
+    @Test func aLoadThatFailsIsTriedAgain() async throws {
+        let loader = CountingLoader()
+        await loader.setFails(true)
+        let retrieval = Retrieval(database: GoldenCorpus.database, loadSemantic: { await loader.load() })
+        #expect(try await retrieval.retrieve(Self.question, limit: Self.limit).semanticAvailable == false)
+        await loader.setFails(false)
+        #expect(try await retrieval.retrieve(Self.question, limit: Self.limit).semantic == [2])
     }
 
     // MARK: - Lexical-only degradation
@@ -159,41 +218,12 @@ struct RetrievalSmokeTests {
         #expect(Array(rag.rows.prefix(named.count)).map(\.id) == rag.scripture.flatMap(\.ids))
     }
 
-    @Test func settingTheSemanticEngineLater() async throws {
-        let retrieval = Retrieval(database: GoldenCorpus.database)
-        #expect(await retrieval.semantic == nil)
-        await retrieval.setSemantic(RecordedVectorRanker(index: SearchGoldenTests.index,
-                                                         queries: GoldenSearch.queries))
-        let golden = try #require(GoldenSearch.queries.first)
-        let rag = try await retrieval.retrieve(golden.query, limit: GoldenSearch.fixture.parameters.ragLimit)
-        #expect(rag.semanticAvailable)
-        #expect(rag.rows.map(\.id) == golden.rag.final)
-    }
-
-    /// The engine reads the corpus as it loads. A collection added meanwhile
-    /// must not stay out of it until the app is next opened.
-    @Test func contentThatChangedBeforeTheEngineWasReadyIsReadAgain() async {
-        let retrieval = Retrieval(database: GoldenCorpus.database)
-        let unchanged = CountingRanker()
-        await retrieval.setSemantic(unchanged)
-        #expect(await unchanged.reloads == 0)
-
-        await retrieval.setSemantic(nil)
-        await retrieval.contentDidChange()
-        let ranker = CountingRanker()
-        await retrieval.setSemantic(ranker)
-        #expect(await ranker.reloads == 1)
-        await retrieval.contentDidChange()
-        #expect(await ranker.reloads == 2)
-    }
-
     /// The units a scope admits are kept from one question to the next, and
     /// must follow the library when it changes.
     @Test func aScopeAdmitsWhatIsInstalledNow() async throws {
         let copy = try DatabaseQueue()
         try GoldenCorpus.database.backup(to: copy)
-        let ranker = CountingRanker()
-        let retrieval = Retrieval(database: copy, semantic: ranker)
+        let retrieval = Retrieval(database: copy, semantic: FixedRanker(units: []))
         let question = try #require(GoldenSearch.queries.first { $0.id == "ent-kjv-work" }).query
         let before = try #require(try await retrieval.retrieve(question, limit: 5).allowedUnitIds)
         #expect(!before.isEmpty)
@@ -224,11 +254,41 @@ struct RetrievalSmokeTests {
     }
 }
 
-/// Ranks nothing, and counts how often it was told to read the corpus again.
-private actor CountingRanker: SemanticRanker {
-    private(set) var reloads = 0
-    func rankedUnits(for query: String, limit: Int, allowedUnitIds: Set<Int>?) async throws -> [Int] { [] }
-    func reload() async throws { reloads += 1 }
+/// Ranks the same units whatever is asked.
+private struct FixedRanker: SemanticRanker {
+    let units: [Int]
+    func rankedUnits(for query: String, limit: Int, allowedUnitIds: Set<Int>?) async throws -> [Int] { units }
+}
+
+/// Loads engines as the app does for `Retrieval`, and counts them. The nth
+/// ranks only unit n, so an answer says which load it came from.
+private actor CountingLoader {
+    private(set) var loads = 0
+    private var fails = false
+    private var holding = false
+    private var held: [CheckedContinuation<Void, Never>] = []
+
+    func setFails(_ fails: Bool) { self.fails = fails }
+
+    /// Keeps every load from finishing until `release`.
+    func hold() { holding = true }
+
+    func release() {
+        holding = false
+        for load in held { load.resume() }
+        held = []
+    }
+
+    func waitForLoads(_ count: Int) async throws {
+        while loads < count { try await Task.sleep(for: .milliseconds(5)) }
+    }
+
+    func load() async -> (any SemanticRanker)? {
+        loads += 1
+        let ranker = fails ? nil : FixedRanker(units: [loads])
+        if holding { await withCheckedContinuation { held.append($0) } }
+        return ranker
+    }
 }
 
 // MARK: - Chunk choice
