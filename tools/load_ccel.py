@@ -165,6 +165,9 @@ def main():
         json.loads(args.units.read_text(encoding="utf-8")), withdrawn_traditions())
     if not records:
         raise SystemExit("nothing to load")
+    for record in records:
+        if not record["units"]:
+            raise SystemExit(f"No units for {record['title']!r}; refusing to load.")
     total = sum(len(r["units"]) for r in records)
     print(f"{len(records)} documents, {total} units")
     for record in records:

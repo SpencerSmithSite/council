@@ -1272,5 +1272,30 @@ class Packs(unittest.TestCase):
         self.assertEqual(ledger["sources"]["2"]["fragment"], "f-rest")
 
 
+class EmptyCorpusLoadTests(unittest.TestCase):
+    def test_write_rejects_an_empty_document_before_staging_a_replacement(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            units = root / "units.json"
+            db = root / "corpus.db"
+            with sqlite3.connect(db) as conn:
+                conn.executescript("""
+                    CREATE TABLE sources(id INTEGER PRIMARY KEY, title TEXT);
+                    CREATE TABLE content_units(id INTEGER PRIMARY KEY, source_id INTEGER);
+                """)
+            units.write_text(json.dumps([
+                {"title": "Complete edition", "tradition": "Catholic", "units": [{"content": "Text"}]},
+                {"title": "Incomplete edition", "tradition": "Catholic", "units": []},
+            ]), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(Path(__file__).with_name("load_ccel.py")),
+                 "--db", str(db), "--units", str(units), "--write"],
+                capture_output=True, text=True,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("No units for 'Incomplete edition'", result.stderr)
+            self.assertFalse(db.with_suffix(".db.bak").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
