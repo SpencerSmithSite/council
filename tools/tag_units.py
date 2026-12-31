@@ -67,22 +67,22 @@ def main():
     scope = "" if args.all else """
         WHERE cu.id NOT IN (SELECT content_unit_id FROM content_tags)"""
     rows = conn.execute(f"""
-        SELECT cu.id, cu.title, cu.content FROM content_units cu {scope}
-    """).fetchall()
-
-    print(f"{len(rows)} units to consider")
+        SELECT cu.id, cu.title, substr(cu.content, 1, ?) FROM content_units cu {scope}
+    """, (SCAN_CHARS,))
 
     assignments = []
-    untouched = 0
+    considered = untouched = 0
     for unit_id, title, content in rows:
-        found = tags_for(f"{title or ''} {(content or '')[:SCAN_CHARS]}", tag_ids)
+        considered += 1
+        found = tags_for(f"{title or ''} {content or ''}", tag_ids)
         if not found:
             untouched += 1
             continue
         assignments.extend((unit_id, tag_id) for tag_id in found)
 
+    print(f"{considered} units to consider")
     print(f"{len(assignments)} tag assignments across "
-          f"{len(rows) - untouched} units")
+          f"{considered - untouched} units")
     print(f"{untouched} units matched no keyword and stay untagged")
 
     # Report by tradition, because the point of this is the confessional
@@ -101,6 +101,9 @@ def main():
 
     if not args.write:
         print("\ndry run — pass --write to apply")
+        return
+    if not assignments and not args.all:
+        print("\nnothing to write")
         return
 
     backup = args.db.with_suffix(".db.bak")
