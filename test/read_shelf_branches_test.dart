@@ -12,6 +12,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'support/settle_queries.dart';
+
 /// The shelf groups branch → tradition, and orders both by the taxonomy.
 ///
 /// The ordering is the part worth pinning. Every obvious implementation of a
@@ -110,14 +112,8 @@ void main() {
     await userDb.close();
   });
 
-  Future<void> settle(WidgetTester tester) async {
-    for (var round = 0; round < 6; round++) {
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pump();
-    }
-    await tester.pump(const Duration(milliseconds: 400));
-  }
+  Future<void> settle(WidgetTester tester) =>
+      settleQueries(tester, [corpus, userDb]);
 
   Future<void> showShelf(WidgetTester tester) async {
     // Tall enough that every heading is laid out without scrolling, since what

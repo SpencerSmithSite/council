@@ -12,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'support/settle_queries.dart';
+
 /// Selecting verses and acting on them, driven through the real widget.
 ///
 /// The interesting failures here are not in the segmentation — that has its
@@ -77,14 +79,8 @@ void main() {
   /// pump — and pumped a fixed number of frames rather than settled, because a
   /// screen that is still loading is showing a spinner, and a spinner never
   /// settles.
-  Future<void> settleDatabase(WidgetTester tester) async {
-    for (var round = 0; round < 6; round++) {
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pump();
-    }
-    await tester.pump(const Duration(milliseconds: 400));
-  }
+  Future<void> settleDatabase(WidgetTester tester) =>
+      settleQueries(tester, [db]);
 
   testWidgets('no toolbar until something is selected', (tester) async {
     await open(tester);

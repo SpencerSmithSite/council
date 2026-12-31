@@ -10,6 +10,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'support/settle_queries.dart';
+
 /// Following a citation into the work it was taken from.
 ///
 /// A cited passage is opened as a card of its own, and the objection to a
@@ -95,14 +97,8 @@ void main() {
   /// ever arrives. Pumped a fixed number of frames rather than settled: a
   /// screen that is still loading is showing a spinner, and a spinner never
   /// settles.
-  Future<void> settle(WidgetTester tester) async {
-    for (var round = 0; round < 6; round++) {
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pump();
-    }
-    await tester.pump(const Duration(milliseconds: 400));
-  }
+  Future<void> settle(WidgetTester tester) =>
+      settleQueries(tester, [corpus, userDb]);
 
   Future<void> show(WidgetTester tester, Widget home) async {
     await tester.pumpWidget(MultiProvider(
