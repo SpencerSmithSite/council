@@ -276,12 +276,26 @@ bool _readsClosely(List<int> now, List<int> then) {
 /// How many runs of three letters [a] and [b] have in common.
 int _shared(List<int> a, List<int> b) {
   int run(List<int> of, int i) => of[i] << 32 | of[i + 1] << 16 | of[i + 2];
+  var endA = a.length - 2;
+  var endB = b.length - 2;
+  // The same runs at the start of both, and at the end, are in common however
+  // the rest falls, so only what lies between them has to be counted. A
+  // correction is a few words, and the mark it is in can be a chapter.
+  var from = 0;
+  while (from < endA && from < endB && run(a, from) == run(b, from)) {
+    from++;
+  }
+  var shared = from;
+  while (endA > from && endB > from && run(a, endA - 1) == run(b, endB - 1)) {
+    endA--;
+    endB--;
+    shared++;
+  }
   final left = <int, int>{};
-  for (var i = 0; i < b.length - 2; i++) {
+  for (var i = from; i < endB; i++) {
     left.update(run(b, i), (n) => n + 1, ifAbsent: () => 1);
   }
-  var shared = 0;
-  for (var i = 0; i < a.length - 2; i++) {
+  for (var i = from; i < endA; i++) {
     final key = run(a, i);
     final n = left[key] ?? 0;
     if (n == 0) continue;
@@ -412,7 +426,9 @@ class PassageAnchors {
     if (now.length == then.length && _matchesAt(now, then, 0)) return place;
     if (exact || !_reads(now, then)) return null;
 
-    final whole = _search(start, end, pieces);
+    // Only where all of it stands: found by its parts, it stands whole nowhere,
+    // and looking for the parts of a long quote is most of the work here.
+    final whole = _search(start, end, pieces, inParts: false);
     if (whole == null || !_inPlace(whole.$1, whole.$2, pieces)) return place;
     // Across only some of these verses, or past them. Not for a quote with a
     // gap whose verses have one too: between its pieces it may have stretched
@@ -479,9 +495,13 @@ class PassageAnchors {
   /// nearness is measured between whole segments. So once a mark has been moved
   /// its own place is at no distance, and looking again finds it there: the
   /// result is written back, and may not wander or grow with each opening.
-  (int, int)? _search(int oldStart, int oldEnd, List<List<int>> pieces) {
+  ///
+  /// Without [inParts], only where all of the quote stands unchanged.
+  (int, int)? _search(int oldStart, int oldEnd, List<List<int>> pieces,
+      {bool inParts = true}) {
     final near = (_all.countBefore(oldStart), _all.countBefore(oldEnd));
-    final place = _nearest(_whole(pieces), near) ?? _inParts(pieces, near);
+    final place = _nearest(_whole(pieces), near) ??
+        (inParts ? _inParts(pieces, near) : null);
     if (place == null) return null;
     return (
       _lettered[_segmentAt(place.start)].start,
