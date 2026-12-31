@@ -167,8 +167,8 @@ void main() {
   testWidgets('a quoted line found nowhere says so', (tester) async {
     await search(tester, '“Here I stand, I can do no other”');
 
-    expect(find.text('Not in your library'), findsOneWidget);
-    expect(find.textContaining('No work you have installed has these words'),
+    expect(find.text('No match found'), findsOneWidget);
+    expect(find.textContaining('The search did not find these words in the passages it checked'),
         findsOneWidget);
     expect(find.text('Nothing found'), findsNothing);
   });
