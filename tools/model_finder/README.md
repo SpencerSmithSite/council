@@ -36,8 +36,7 @@ it is merged.
 
 - **Android, Windows and Linux.** The Flutter app runs LiteRT-LM 0.14, and the
   current litert-community files need 0.18 or newer. LiteRT-LM builds are
-  listed in the report only. Once the engine is updated, set
-  `runtimes.litertlm.autoPropose` and add a load test.
+  listed in the report only. Proposals require a compatible engine and a load test.
 - **New architectures.** `runtimes.mlx.architectures` lists the model types
   the app's mlx-swift-lm runs (`qwen3`, and `qwen3_5` for Qwen 3.5, which
   mlx-swift-lm 3.32.3 supports). Add one only once the app's pinned version
