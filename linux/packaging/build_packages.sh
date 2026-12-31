@@ -20,12 +20,14 @@ OUT="dist"
 [ -d "$BUNDLE" ] || { echo "No bundle at $BUNDLE — run 'flutter build linux --release' first." >&2; exit 1; }
 
 mkdir -p "$OUT"
+WORK="$(mktemp -d)"
+trap 'rm -rf -- "$WORK"' EXIT
 
 # ---------------------------------------------------------------- .deb --------
 # The bundle goes to /opt rather than being scattered across /usr: Flutter links
 # its libraries with an rpath of $ORIGIN/lib, so the executable and its lib/
 # directory have to stay side by side. /usr/bin/council is a symlink into it.
-DEB_ROOT="$(mktemp -d)/council_${VERSION}_amd64"
+DEB_ROOT="$WORK/council_${VERSION}_amd64"
 install -d "$DEB_ROOT/DEBIAN" \
            "$DEB_ROOT/opt/council" \
            "$DEB_ROOT/usr/bin" \
@@ -46,7 +48,7 @@ Version: ${VERSION}
 Section: education
 Priority: optional
 Architecture: amd64
-Depends: libc6, libgtk-3-0, libglib2.0-0, libstdc++6, liblzma5, libgstreamer1.0-0, libgstreamer-plugins-base1.0-0, gstreamer1.0-plugins-good
+Depends: libc6, libgtk-3-0, libglib2.0-0, libstdc++6, liblzma5, libsecret-1-0, libgstreamer1.0-0, libgstreamer-plugins-base1.0-0, gstreamer1.0-plugins-good
 Maintainer: Spencer Smith <council@spencersmith.site>
 Homepage: https://spencersmith.site/council/
 Description: Bible & Christian Theology Research
@@ -63,7 +65,7 @@ EOF
 dpkg-deb --build --root-owner-group "$DEB_ROOT" "$OUT/Council-linux-amd64.deb"
 
 # ------------------------------------------------------------ AppImage --------
-APPDIR="$(mktemp -d)/Council.AppDir"
+APPDIR="$WORK/Council.AppDir"
 install -d "$APPDIR/usr/bin" \
            "$APPDIR/usr/share/applications" \
            "$APPDIR/usr/share/icons/hicolor/512x512/apps"
@@ -88,7 +90,7 @@ exec "$HERE/usr/bin/council" "$@"
 EOF
 chmod +x "$APPDIR/AppRun"
 
-TOOL="$(mktemp -d)/appimagetool"
+TOOL="$WORK/appimagetool"
 curl -fsSL -o "$TOOL" \
   https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
 chmod +x "$TOOL"
