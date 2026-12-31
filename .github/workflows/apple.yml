@@ -66,6 +66,8 @@ jobs:
           newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i -E 'beta|rc' | sort -V | tail -1 || true)
           if [ -n "$newest" ]; then sudo xcode-select -s "$newest"; fi
           xcodebuild -version
+          echo "XCODE_BUILD=$(xcodebuild -version | sed -n 's/^Build version //p')" >> "$GITHUB_ENV"
+          echo "WEEK=$(date -u +%G-%V)" >> "$GITHUB_ENV"
           swift --version
           swift_version=$(swift --version 2>&1 | sed -n 's/.*Swift version \([0-9]*\.[0-9]*\).*/\1/p')
           if [ "$(printf '%s\n6.3\n' "$swift_version" | sort -V | head -1)" != "6.3" ]; then
@@ -97,6 +99,24 @@ jobs:
       - name: Fetch embedding model
         run: bash tools/fetch_model.sh
 
+      # Xcode keeps every compiled file under a hash of what went into it, so a
+      # later run compiles only what changed. Most of a run used to go on MLX
+      # and the other packages, which change a few times a year. A file whose
+      # inputs differ is never found here, so a stale result can't be used, and
+      # with the cache gone everything is compiled as before.
+      #
+      # Each Mac keeps its own, by its place in the matrix. The first run on main
+      # each week starts empty and keeps what it compiled; every other run only
+      # reads. Added to by each run instead, it would grow until it pushed the
+      # Flutter toolchains out of the 10 GB GitHub allows.
+      - name: Compiled files from earlier runs
+        id: compiled
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/xcode-cache
+          key: xcode-${{ strategy.job-index }}-${{ env.XCODE_BUILD }}-${{ env.WEEK }}
+          restore-keys: ${{ github.ref != 'refs/heads/main' && format('xcode-{0}-{1}-', strategy.job-index, env.XCODE_BUILD) || '' }}
+
       # The macOS test action builds the app and runs the scheme's tests,
       # including CouncilCore and the shared golden fixtures.
       - name: ${{ matrix.name }}
@@ -108,4 +128,13 @@ jobs:
           -project apple/Council.xcodeproj -scheme Council
           -destination "$XCODE_DESTINATION"
           -derivedDataPath apple/.build/DerivedData
+          COMPILATION_CACHE_ENABLE_CACHING=YES
+          COMPILATION_CACHE_CAS_PATH=${{ runner.temp }}/xcode-cache
           CODE_SIGNING_ALLOWED=NO
+
+      - name: Keep this week's compiled files
+        if: github.ref == 'refs/heads/main' && steps.compiled.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/xcode-cache
+          key: xcode-${{ strategy.job-index }}-${{ env.XCODE_BUILD }}-${{ env.WEEK }}
