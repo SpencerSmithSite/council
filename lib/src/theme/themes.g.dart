@@ -10,7 +10,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'nord',
     label: 'Nord',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFECEFF4),
       surface: const Color(0xFFFFFFFF),
@@ -21,7 +21,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFF5E81AC),
       onAccent: const Color(0xFFFFFFFF),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF2E3440),
       surface: const Color(0xFF3B4252),
@@ -38,7 +38,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'rose-pine',
     label: 'Rosé Pine',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFFAF4ED),
       surface: const Color(0xFFFFFAF3),
@@ -49,7 +49,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFF907AA9),
       onAccent: const Color(0xFFFFFFFF),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF191724),
       surface: const Color(0xFF1F1D2E),
@@ -66,7 +66,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'everforest',
     label: 'Everforest',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFFDF6E3),
       surface: const Color(0xFFF4F0D9),
@@ -77,7 +77,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFF8DA101),
       onAccent: const Color(0xFFFDF6E3),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF2D353B),
       surface: const Color(0xFF343F44),
@@ -94,7 +94,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'kanagawa',
     label: 'Kanagawa',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFF2ECBC),
       surface: const Color(0xFFE7DBA0),
@@ -105,7 +105,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFF4D699B),
       onAccent: const Color(0xFFFFFFFF),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF1F1F28),
       surface: const Color(0xFF2A2A37),
@@ -122,7 +122,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'catppuccin',
     label: 'Catppuccin',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFEFF1F5),
       surface: const Color(0xFFFFFFFF),
@@ -133,7 +133,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFF8839EF),
       onAccent: const Color(0xFFFFFFFF),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF1E1E2E),
       surface: const Color(0xFF313244),
@@ -150,7 +150,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'catppuccin-macchiato',
     label: 'Catppuccin Macchiato',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFEFF1F5),
       surface: const Color(0xFFFFFFFF),
@@ -161,7 +161,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFF8839EF),
       onAccent: const Color(0xFFFFFFFF),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF24273A),
       surface: const Color(0xFF363A4F),
@@ -178,7 +178,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'tokyonight',
     label: 'Tokyo Night',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFE1E2E7),
       surface: const Color(0xFFFFFFFF),
@@ -189,7 +189,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFF2E7DE9),
       onAccent: const Color(0xFFFFFFFF),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF1A1B26),
       surface: const Color(0xFF24283B),
@@ -207,7 +207,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'solarized',
     label: 'Solarized',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFFDF6E3),
       surface: const Color(0xFFEEE8D5),
@@ -218,7 +218,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFF268BD2),
       onAccent: const Color(0xFFFFFFFF),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF002B36),
       surface: const Color(0xFF073642),
@@ -236,7 +236,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'github',
     label: 'GitHub',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFF6F8FA),
       surface: const Color(0xFFFFFFFF),
@@ -247,7 +247,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFF0969DA),
       onAccent: const Color(0xFFFFFFFF),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF0D1117),
       surface: const Color(0xFF161B22),
@@ -264,7 +264,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'ayu',
     label: 'Ayu',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFFCFCFC),
       surface: const Color(0xFFFFFFFF),
@@ -275,7 +275,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFFFF9940),
       onAccent: const Color(0xFF5C6166),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF0B0E14),
       surface: const Color(0xFF0F131A),
@@ -292,7 +292,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'gruvbox',
     label: 'Gruvbox',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFFBF1C7),
       surface: const Color(0xFFF2E5BC),
@@ -303,7 +303,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFFD65D0E),
       onAccent: const Color(0xFFFBF1C7),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF282828),
       surface: const Color(0xFF3C3836),
@@ -320,7 +320,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'one-dark',
     label: 'One Dark',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFFAFAFA),
       surface: const Color(0xFFFFFFFF),
@@ -331,7 +331,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFF4078F2),
       onAccent: const Color(0xFFFFFFFF),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF282C34),
       surface: const Color(0xFF2C313C),
@@ -348,7 +348,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'night-owl',
     label: 'Night Owl',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFF0F0F0),
       surface: const Color(0xFFFFFFFF),
@@ -359,7 +359,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFF288ED7),
       onAccent: const Color(0xFFFFFFFF),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF011627),
       surface: const Color(0xFF0B2942),
@@ -376,7 +376,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'nightfox',
     label: 'Nightfox',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFF6F2EE),
       surface: const Color(0xFFFFFFFF),
@@ -387,7 +387,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFF2848A9),
       onAccent: const Color(0xFFFFFFFF),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF192330),
       surface: const Color(0xFF212E3F),
@@ -404,7 +404,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'material-palenight',
     label: 'Material Palenight',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFFAFAFA),
       surface: const Color(0xFFFFFFFF),
@@ -415,7 +415,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFF6182B8),
       onAccent: const Color(0xFFFFFFFF),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF292D3E),
       surface: const Color(0xFF333747),
@@ -432,7 +432,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'darcula',
     label: 'Darcula',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFF7F7F7),
       surface: const Color(0xFFFFFFFF),
@@ -443,7 +443,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFF3574F0),
       onAccent: const Color(0xFFFFFFFF),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF2B2B2B),
       surface: const Color(0xFF3C3F41),
@@ -465,7 +465,7 @@ final List<NamedTheme> kNamedThemes = [
   NamedTheme(
     id: 'dark-high-contrast',
     label: 'High Contrast',
-    light: _palette(
+    light: buildPalette(
       brightness: Brightness.light,
       bg: const Color(0xFFFFFFFF),
       surface: const Color(0xFFFFFFFF),
@@ -476,7 +476,7 @@ final List<NamedTheme> kNamedThemes = [
       accent: const Color(0xFF1B3358),
       onAccent: const Color(0xFFFFFFFF),
     ),
-    dark: _palette(
+    dark: buildPalette(
       brightness: Brightness.dark,
       bg: const Color(0xFF05070A),
       surface: const Color(0xFF0B0F14),
