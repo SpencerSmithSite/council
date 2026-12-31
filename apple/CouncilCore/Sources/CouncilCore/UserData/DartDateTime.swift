@@ -47,6 +47,12 @@ import Foundation
 /// Gregorian calendar, as Dart does, so no `Calendar` is involved
 /// (Foundation's Gregorian calendar switches to Julian before 1582).
 public enum DartDateTime {
+    /// Return the stored stamp and its read-back value at persisted precision.
+    static func storageTimestamp() -> (String, Date) {
+        let stamp = string(from: Date())
+        return (stamp, date(from: stamp) ?? Date())
+    }
+
     /// `DateTime.toIso8601String()` of `date` as a local time in `timeZone`.
     ///
     /// Truncated to Dart's precision, whole microseconds. The value is rounded

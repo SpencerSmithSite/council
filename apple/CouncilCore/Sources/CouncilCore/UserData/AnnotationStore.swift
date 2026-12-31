@@ -230,7 +230,7 @@ public struct AnnotationStore: Sendable {
     public func addHighlight(contentUnitId: Int, charStart: Int, charEnd: Int, colour: String, quote: String,
                              sourceTitle: String?, unitTitle: String?, reference: String?,
                              on passage: AnchoringPassage? = nil) async throws -> Highlight {
-        let (stamp, now) = Self.now()
+        let (stamp, now) = DartDateTime.storageTimestamp()
         return try await queue.write { db in
             try Self.clear(db, unit: contentUnitId, charStart: charStart, charEnd: charEnd, on: passage)
             try db.execute(sql: """
@@ -377,7 +377,7 @@ public struct AnnotationStore: Sendable {
     @discardableResult
     public func createNote(contentUnitId: Int?, charStart: Int?, charEnd: Int?, quote: String?, body: String = "",
                            sourceTitle: String?, unitTitle: String?, reference: String?) async throws -> Note {
-        let (stamp, now) = Self.now()
+        let (stamp, now) = DartDateTime.storageTimestamp()
         return try await queue.write { db in
             try db.execute(sql: """
                 INSERT INTO notes (content_unit_id, char_start, char_end, quote, body,
@@ -396,7 +396,7 @@ public struct AnnotationStore: Sendable {
     /// written. What is typed in the editor goes through `save` instead.
     @discardableResult
     public func updateNoteBody(id: Int, body: String) async throws -> Bool {
-        let (stamp, _) = Self.now()
+        let stamp = DartDateTime.string(from: Date())
         return try await queue.write { db in
             try db.execute(sql: "UPDATE notes SET body = ?, updated_at = ? WHERE id = ?",
                            arguments: [body, stamp, id])
@@ -428,14 +428,6 @@ public struct AnnotationStore: Sendable {
     }
 
     // MARK: - Helpers
-
-    /// The timestamp to store, and the `Date` it reads back as, so a value
-    /// returned from a write is equal to the same row read later (SwiftUI
-    /// diffing relies on that) despite the string's microsecond precision.
-    private static func now() -> (String, Date) {
-        let stamp = DartDateTime.string(from: Date())
-        return (stamp, DartDateTime.date(from: stamp) ?? Date())
-    }
 
     static func date(_ row: Row, _ column: String) -> Date {
         row.lenientString(column).flatMap { DartDateTime.date(from: $0) } ?? .distantPast
