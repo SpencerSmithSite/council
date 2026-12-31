@@ -1,6 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { AI_MODEL, AI_MONTHLY_CAP_MICRO_USD, PLANS, PRODUCTS, STORE_SHARE, TRIAL_QUESTION_CAP, featuresFor } from "../src/config";
 import { costMicroUsd, highestCost } from "../src/ai";
+import { reviewBuild } from "../src/env";
+import { testEnvWith } from "./helpers";
+
+describe("the last day of a review", () => {
+  const on = (until: string, now: string) =>
+    reviewBuild(testEnvWith({ APPSTORE_REVIEW_BUILD: "16", APPSTORE_REVIEW_UNTIL: until }), Date.parse(now));
+
+  it("is open to the end of a day there is", () => {
+    expect(on("2028-02-29", "2028-02-29T23:59:59Z")).toBe("16");
+    expect(on("2028-02-29", "2028-03-01T00:00:00Z")).toBeNull();
+  });
+
+  it("is never open for a day there isn't", () => {
+    for (const day of ["2026-02-30", "2026-02-29", "2026-02-31", "2026-04-31", "2026-00-10", "2026-13-01", "2026-02-00"]) {
+      expect(on(day, "2026-01-01T12:00:00Z"), day).toBeNull();
+      expect(on(day, "2026-03-01T12:00:00Z"), day).toBeNull();
+    }
+  });
+});
 
 describe("plan settings", () => {
   it("keeps every AI plan's cap below what it earns after Apple's share, monthly and yearly", () => {
