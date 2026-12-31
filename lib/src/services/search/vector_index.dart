@@ -147,6 +147,7 @@ class VectorIndex {
   List<ChunkMatch> search(Float32List query,
       {int limit = 20, Set<int>? allowedUnitIds}) {
     assert(query.length == dims, 'query must be $dims-dimensional');
+    if (limit <= 0) return const [];
 
     // A small max-heap would be tidier, but with limit ~20 an insertion into a
     // sorted list of that size is cheaper than heap bookkeeping.

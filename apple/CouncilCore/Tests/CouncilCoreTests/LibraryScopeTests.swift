@@ -159,6 +159,12 @@ private func fixture() throws -> DatabaseQueue {
         #expect(try await retrieval.searchForRAG("what is grace?", limit: 6, within: nothing).isEmpty)
     }
 
+    @Test func noRankedUnitsWhenTheLimitIsNonPositive() {
+        let match = ChunkMatch(chunkId: 1, contentUnitId: 9, charStart: 0, charEnd: 1, score: 1)
+        #expect(VectorIndex.rankedUnits(from: [match], limit: 0).isEmpty)
+        #expect(VectorIndex.rankedUnits(from: [match], limit: -1).isEmpty)
+    }
+
     // MARK: Ask, when the question names someone
 
     private func authors(_ question: String, _ retrieval: Retrieval) async throws -> Set<String> {

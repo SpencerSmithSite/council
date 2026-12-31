@@ -160,8 +160,6 @@ public struct VectorIndex: Sendable {
     /// and that is no sign that nothing inside it is near.
     public func search(query: [Float], limit: Int = 20, allowedUnitIds: Set<Int>? = nil) -> [ChunkMatch] {
         precondition(query.count == Self.dims, "query must be \(Self.dims)-dimensional")
-        // Dart throws on an empty list here (`best.last`); nothing asked for
-        // is a valid answer.
         guard limit > 0 else { return [] }
 
         // Float -> Double is exact, so converting once up front is the same
@@ -227,6 +225,7 @@ public struct VectorIndex: Sendable {
     /// scope dropped, one entry per unit at its first position, cut at `limit`.
     public static func rankedUnits(from matches: [ChunkMatch], limit: Int,
                                    allowedUnitIds: Set<Int>? = nil) -> [Int] {
+        guard limit > 0 else { return [] }
         var units: [Int] = []
         var seen = Set<Int>()
         for match in matches {
