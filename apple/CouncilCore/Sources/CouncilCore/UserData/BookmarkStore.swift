@@ -192,3 +192,19 @@ enum DartJSON {
         return String(repeating: "0", count: max(0, width - digits.count)) + digits
     }
 }
+
+/// The condensed passage text for a bookmark. Matches Flutter's
+/// `Bookmark.previewText` and ends at a complete character.
+public enum BookmarkPreview {
+    public static func text(_ content: String) -> String {
+        let cleaned = content.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let limit = 100
+        guard cleaned.utf16.count > limit else { return cleaned }
+        var units = 0
+        let prefix = cleaned.prefix { character in
+            units += character.utf16.count
+            return units <= limit
+        }
+        return String(prefix) + "..."
+    }
+}

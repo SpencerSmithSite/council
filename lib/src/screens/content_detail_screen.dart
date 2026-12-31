@@ -320,11 +320,6 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
     );
   }
   
-  String _getPreview(String text) {
-    final cleaned = text.replaceAll(RegExp(r'\s+'), ' ').trim();
-    return cleaned.length > 100 ? '${cleaned.substring(0, 100)}...' : cleaned;
-  }
-
   String _formatUnitType(String type) {
     switch (type) {
       case 'article':
@@ -353,7 +348,7 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
     final content = _singleContent!;
     final title = content['title'] ?? 'Untitled';
     final source = content['source_title'] ?? 'Unknown Source';
-    final preview = _getPreview(content['content'] ?? '');
+    final preview = Bookmark.previewText(content['content'] ?? '');
     
     final bool isNowBookmarked;
     try {

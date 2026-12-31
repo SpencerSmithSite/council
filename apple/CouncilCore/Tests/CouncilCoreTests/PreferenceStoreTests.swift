@@ -15,6 +15,13 @@ private func good(_ id: Int, _ title: String, _ day: String) -> String {
 }
 
 @Suite struct BookmarkStoreTests {
+    @Test func previewNeverSplitsAGrapheme() {
+        let prefix = String(repeating: "x", count: 99)
+        #expect(BookmarkPreview.text(prefix + "🌿more") == prefix + "...")
+        #expect(BookmarkPreview.text(prefix + "e\u{301}more") == prefix + "...")
+        #expect(BookmarkPreview.text("First\n  line") == "First line")
+    }
+
     let suite = ScratchDefaults()
     var store: BookmarkStore { BookmarkStore(defaults: suite.defaults) }
 

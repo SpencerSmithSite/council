@@ -25,6 +25,13 @@ class _RefusingStore extends InMemorySharedPreferencesStore {
 /// next tap on a bookmark icon then wrote that empty list back over the key,
 /// which turned a display bug into permanent loss.
 void main() {
+  test('bookmark previews never split a grapheme', () {
+    final prefix = 'x' * 99;
+    expect(Bookmark.previewText('$prefix🌿more'), '$prefix...');
+    expect(Bookmark.previewText('${prefix}e\u0301more'), '$prefix...');
+    expect(Bookmark.previewText('First\n  line'), 'First line');
+  });
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   Future<void> store(List<Map<String, Object?>> entries) async {
