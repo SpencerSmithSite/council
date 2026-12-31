@@ -215,8 +215,10 @@ class UpdateService {
     try {
       final file = await _destination(release);
       await clearStaging(except: p.basename(file.path));
-      if (await _alreadyHere(release, file)) return file;
       if (cancelled.isCompleted) throw const UpdateCancelled();
+      final alreadyHere = await _alreadyHere(release, file);
+      if (cancelled.isCompleted) throw const UpdateCancelled();
+      if (alreadyHere) return file;
 
       // Asked before the bytes rather than after: the model download taught
       // this exact lesson, where a full fetch failed at the install step on a
@@ -261,7 +263,9 @@ class UpdateService {
       await out.close();
       if (published != null && received != published) throw _wrongSize;
 
+      if (cancelled.isCompleted) throw const UpdateCancelled();
       await _verify(release, file);
+      if (cancelled.isCompleted) throw const UpdateCancelled();
       return file;
     } catch (e) {
       abort.complete();
