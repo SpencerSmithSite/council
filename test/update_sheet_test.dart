@@ -72,7 +72,6 @@ void main() {
   /// can be looked at part-way through a download.
   ({UpdateProvider provider, StreamController<List<int>> body}) harness({
     String manifest = '',
-    List<int>? payload,
     Future<InstallResult> Function(File file)? handOff,
     bool Function()? offline,
   }) {
@@ -83,7 +82,7 @@ void main() {
             (offline?.call() ?? false) ? 503 : 200);
       }
       return http.StreamedResponse(body.stream, 200,
-          contentLength: payload?.length ?? installer.length);
+          contentLength: installer.length);
     });
 
     final service = UpdateService(client: client)
