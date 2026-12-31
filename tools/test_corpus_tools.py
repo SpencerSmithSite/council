@@ -1272,5 +1272,17 @@ class Packs(unittest.TestCase):
         self.assertEqual(ledger["sources"]["2"]["fragment"], "f-rest")
 
 
+class WikisourceHyphenTests(unittest.TestCase):
+    def test_only_joins_hyphenated_words_at_a_line_break(self):
+        paragraphs = ingest_wikisource.paragraphs(
+            "<p>Evidence for pre- and post- reception.</p>"
+            "<p>The trans- \r\n mission of a text.</p>"
+        )
+        self.assertEqual(paragraphs, [
+            "Evidence for pre- and post- reception.",
+            "The transmission of a text.",
+        ])
+
+
 if __name__ == "__main__":
     unittest.main()
