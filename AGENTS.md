@@ -232,10 +232,22 @@ flutter pub get && flutter analyze && flutter test       # Flutter 3.44.8, pinne
   cover the change. Check which build or test failed before rebuilding the
   entire app or switching to another destination.
 - CI (`.github/workflows/`): `test.yml` (ingester tests, themes, Flutter
-  analyse and test) on every PR; `apple.yml`, `backend.yml`,
-  `android-libraries.yml` and `local-model.yml` on their paths;
+  analyse and test) on every PR; `backend.yml`, `android-libraries.yml` and
+  `local-model.yml` on their paths; `apple.yml` on its paths, but only its
+  macOS tests, and only once the PR is marked ready. Its iOS builds run nightly
+  on `main`, or by hand;
   `release-desktop.yml` and `search-goldens.yml` by hand;
   `model-finder.yml` weekly. **No self-hosted runners**: the repo is public.
+- **While an Apple PR is a draft, GitHub doesn't test it.** Run
+  `swift test` and build the app on a Mac before asking for a review, and say
+  in the PR what passed. For a change that treats iPhone differently from the
+  Mac, also build for iOS, or run `gh workflow run apple.yml --ref <branch>`.
+  Without a Mac, add `-f builds=tests` to that, once, when the draft is ready
+  for its review.
+- **After marking an Apple PR ready, wait for *Test on macOS* to pass before
+  merging.** It isn't a required check, because it doesn't run on every PR, so
+  GitHub won't stop a merge without it. If it says cancelled, no Mac came:
+  re-run it. A failure is a fix, and goes back to the reviewer.
 
 ## Releasing
 

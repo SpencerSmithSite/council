@@ -17,6 +17,10 @@ counter that only ever goes up (`2026.12.9+9`). Set it in both places:
 Add the release's section to `CHANGELOG.md`, merge it all into `main`, and
 build everything from that commit.
 
+Before the iPhone and iPad build, run `gh workflow run apple.yml --ref main`
+once that commit is on `main`, and wait for all three jobs to pass. Pull
+requests run only the macOS tests, so nothing else has built it for iPhone.
+
 ## 2. Build
 
 | Platform | Built where | How | Asset |

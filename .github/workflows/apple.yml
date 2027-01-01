@@ -1,5 +1,20 @@
-# Build and test the native Apple app in apple/ on every push and pull request
-# that touches it.
+# Test the native Apple app in apple/ on changes that touch it, and build it for
+# iPhone every night.
+#
+# GitHub lends an account at most five Macs at once, and drops a job that waits
+# too long for one. When every push to every draft asked for three, most runs
+# lost at least one and went red for nothing (28-31 December 2026). So:
+#
+# - A pull request runs the macOS tests, on one Mac, once it is marked ready for
+#   review, and again on each push after that. Drafts are skipped: run the tests
+#   on your own Mac until then (AGENTS.md, Building and testing).
+# - A push to main runs the macOS tests too.
+# - The two iOS builds run each night on main, if anything under apple/, shared/
+#   or .github/ changed since the last night that passed. They had never failed
+#   when the macOS tests passed. A failure opens an issue.
+# - By hand, on the branch you choose: all three, or the macOS tests alone with
+#   -f builds=tests. RELEASING.md asks for all three before a TestFlight build.
+#     gh workflow run apple.yml --ref <branch>
 #
 # Separate from test.yml because it needs a macOS runner, which costs several
 # times an ubuntu one and takes longer to start; the Flutter suite should not
@@ -16,7 +31,17 @@ on:
     branches: [main]
     paths: ["apple/**", "shared/**", ".github/workflows/apple.yml"]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths: ["apple/**", "shared/**", ".github/workflows/apple.yml"]
+  schedule:
+    - cron: "37 7 * * *" # 07:37 UTC, the middle of the night in Ohio
+  workflow_dispatch:
+    inputs:
+      builds:
+        description: The macOS tests alone, or the two iOS builds as well
+        type: choice
+        options: [all, tests]
+        default: all
 
 # Stop older checks for the same PR. Give main, manual runs and reruns
 # their own groups so they cannot displace queued work.
@@ -28,23 +53,68 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    name: Choose the Apple builds
+    # Only a pull request has a draft setting; every other event goes ahead.
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      builds: ${{ steps.plan.outputs.builds }}
+    steps:
+      # MLX compiles Metal kernels per SDK. The Simulator build cannot exercise
+      # the iOS device kernels or run the local MLX backend, so there are two
+      # iOS builds.
+      - name: Choose the builds
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          CHOICE: ${{ inputs.builds }}
+        run: |
+          mac='{"name":"Test on macOS","action":"test","destination":"platform=macOS"}'
+          simulator='{"name":"Build for iOS Simulator","action":"build","destination":"generic/platform=iOS Simulator"}'
+          device='{"name":"Build for iOS","action":"build","destination":"generic/platform=iOS"}'
+
+          # What a commit holds in the folders these builds read.
+          folders() {
+            gh api "repos/$GITHUB_REPOSITORY/git/trees/$1" \
+              --jq '[.tree[] | select(.path == "apple" or .path == "shared" or .path == ".github") | .sha] | join(" ")'
+          }
+
+          case "$EVENT" in
+            schedule)
+              builds="[$simulator,$device]"
+              # Compared with the last night that passed, not with yesterday, so
+              # a night that failed or never got a Mac is made up for. If either
+              # look-up fails, build.
+              last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/apple.yml/runs?event=schedule&branch=main&status=success&per_page=1" \
+                --jq '.workflow_runs[0].head_sha // empty') || last=""
+              if [ -n "$last" ] && now=$(folders "$GITHUB_SHA") && before=$(folders "$last") \
+                && [ -n "$now" ] && [ "$now" = "$before" ]; then
+                echo "Nothing the iOS builds read has changed since $last passed." >> "$GITHUB_STEP_SUMMARY"
+                builds="[]"
+              fi
+              ;;
+            workflow_dispatch)
+              builds="[$mac,$simulator,$device]"
+              if [ "$CHOICE" = tests ]; then builds="[$mac]"; fi
+              ;;
+            *) builds="[$mac]" ;;
+          esac
+          echo "builds=$builds" >> "$GITHUB_OUTPUT"
+
   build:
     name: ${{ matrix.name }}
+    needs: plan
+    if: needs.plan.outputs.builds != '[]'
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: Test on macOS
-            action: test
-            destination: platform=macOS
-          - name: Build for iOS Simulator
-            action: build
-            destination: generic/platform=iOS Simulator
-          # MLX compiles Metal kernels per SDK. The Simulator build cannot
-          # exercise the iOS device kernels or run the local MLX backend.
-          - name: Build for iOS
-            action: build
-            destination: generic/platform=iOS
+        include: ${{ fromJSON(needs.plan.outputs.builds) }}
     # The app's deployment target is 26, but it builds against the 27 SDKs:
     # FoundationModelsBackend names LanguageModelError, which only the iOS and
     # macOS 27 SDKs have (behind #available, so it still runs on 26). The
@@ -109,3 +179,46 @@ jobs:
           -destination "$XCODE_DESTINATION"
           -derivedDataPath apple/.build/DerivedData
           CODE_SIGNING_ALLOWED=NO
+
+  # One open issue at a time for the nightly builds: opened by the first night
+  # that fails, added to by later ones, and closed by the first that passes.
+  # Only a build that ran and failed counts. A Mac that never came is not the
+  # code's fault, and the next night tries again.
+  nightly_issue:
+    name: Report the nightly builds
+    needs: build
+    if: always() && github.event_name == 'schedule' && needs.build.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.build.result }}
+          TITLE: "Apple: the nightly iPhone build is failing"
+        run: |
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          failed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+            --jq '[.jobs[] | select(.conclusion == "failure") | .name] | join(", ")')
+          open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+            | jq -r '[.[] | select(.pull_request == null and .title == env.TITLE) | .number][0] // empty')
+
+          if [ -n "$failed" ]; then
+            body="**$failed** failed on \`main\` at $GITHUB_SHA. The log is in [the nightly run]($run).
+
+          Pull requests run only the macOS tests, so this is probably something that breaks only on iPhone. Check first that the log shows a compile error and not a download that failed.
+
+          This issue closes by itself when a nightly build passes."
+            if [ -n "$open" ]; then
+              gh api "repos/$GITHUB_REPOSITORY/issues/$open/comments" -f body="$body" --silent
+            else
+              gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$TITLE" -f body="$body" \
+                -f "labels[]=task" -f "labels[]=area:apple" -f "labels[]=priority:high" --silent
+            fi
+          elif [ "$RESULT" = success ] && [ -n "$open" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$open/comments" -f body="Both builds passed in [the nightly run]($run)." --silent
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$open" -f state=closed --silent
+          fi
