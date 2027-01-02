@@ -241,13 +241,17 @@ flutter pub get && flutter analyze && flutter test       # Flutter 3.44.8, pinne
 - **While an Apple PR is a draft, GitHub doesn't test it.** Run
   `swift test` and build the app on a Mac before asking for a review, and say
   in the PR what passed. For a change that treats iPhone differently from the
-  Mac, also build for iOS, or run `gh workflow run apple.yml --ref <branch>`.
-  Without a Mac, add `-f builds=tests` to that, once, when the draft is ready
-  for its review.
+  Mac, build it for iOS too. Without a Mac, run
+  `gh workflow run apple.yml --ref <branch>` once, when the draft is ready for
+  its review. That runs the macOS tests and both iOS builds; add
+  `-f builds=tests` to leave the iOS builds out when nothing in the change could
+  differ on iPhone.
 - **After marking an Apple PR ready, wait for *Test on macOS* to pass before
-  merging.** It isn't a required check, because it doesn't run on every PR, so
-  GitHub won't stop a merge without it. If it says cancelled, no Mac came:
-  re-run it. A failure is a fix, and goes back to the reviewer.
+  merging,** on the PR's current head commit. It isn't a required check, because
+  it doesn't run on every PR, so GitHub won't stop a merge without it. Which PRs
+  need it is the `paths` list in `apple.yml`. If it was cancelled on the current
+  head, no Mac came: re-run it. On an older commit, leave it. A failure is a
+  fix, and goes back to the reviewer.
 
 ## Releasing
 
@@ -311,14 +315,16 @@ agent's.
   agent. Any other agent may merge its own PR. Either way, only in one of these
   cases:
   - **Full send.** Captain says "full send" for that PR (see *Never*), the
-    required checks have passed, and everything cubic has posted is dealt with.
+    required checks have passed, and for an Apple change *Test on macOS*, and
+    everything cubic has posted is dealt with.
   - **Agreed review loop.** All of these hold:
     - a second agent, from a different AI company than the author, reviewed
       it, and its findings were dealt with. Normally Claude writes and Codex
       reviews; if Codex wrote it, Claude reviews;
     - both agents agree that the PR's current head commit is good. Any later
       change, however small, goes back to the reviewer, and both agree again;
-    - the required checks have passed on that commit;
+    - the required checks have passed on that commit, and for an Apple change
+      *Test on macOS* (see *Building and testing*);
     - everything cubic has posted is dealt with.
 
   After three review rounds without agreement, stop and ask Captain, saying
