@@ -238,10 +238,10 @@ flutter pub get && flutter analyze && flutter test       # Flutter 3.44.8, pinne
   on `main`, or by hand;
   `release-desktop.yml` and `search-goldens.yml` by hand;
   `model-finder.yml` weekly. **No self-hosted runners**: the repo is public.
-- **While an Apple PR is a draft, GitHub doesn't test it.** Run
-  `swift test` and build the app on a Mac before asking for a review, and say
-  in the PR what passed. For a change that treats iPhone differently from the
-  Mac, build it for iOS too. Without a Mac, run
+- **While an Apple PR is a draft, GitHub skips its Apple tests.** Every other
+  check still runs. Run `swift test` and build the app on a Mac before asking
+  for a review, and say in the PR what passed. For a change that treats iPhone
+  differently from the Mac, build it for iOS too. Without a Mac, run
   `gh workflow run apple.yml --ref <branch>` once, when the draft is ready for
   its review. That runs the macOS tests and both iOS builds; add
   `-f builds=tests` to leave the iOS builds out when nothing in the change could
