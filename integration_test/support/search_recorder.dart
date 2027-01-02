@@ -158,6 +158,9 @@ class RecordedCall {
   /// proximity query, scoped or not, is NEAR groups whose window is
   /// [DatabaseService.proximityWindow], which no `nearMatchQuery` uses.
   static String classify(String sql, List<Object?>? args) {
+    // Whether the question has a passage pasted into it (`PastedText`). It is
+    // looked for before anything is ranked.
+    if (sql.contains('ORDER BY fts.rowid')) return 'pasted';
     if (sql.contains('content_fts MATCH ?')) {
       final match = args!.first as String;
       if (match.startsWith('NEAR(') &&
@@ -178,6 +181,10 @@ class RecordedCall {
     // kept to them. It answers yes or no and ranks nothing.
     if (sql.startsWith('SELECT 1 FROM content_units WHERE source_id IN')) {
       return 'holdsUnits';
+    }
+    // Which of the works a question is kept to are Bibles: the same of a Bible.
+    if (sql.startsWith('SELECT title FROM sources WHERE id IN')) {
+      return 'bibleTitles';
     }
     return 'other';
   }

@@ -445,12 +445,14 @@ public actor Retrieval {
         // did Aquinas say about Mary?" ranks passages about Mary by whoever
         // wrote most about her, and a question about the Council of Trent
         // returns Carthage and Nicaea.
-        let recognised = try await recogniser().recognise(query)
+        // Only the reader's own words name anybody, not a passage they pasted.
+        let pasted = try await pastedText(in: query, within: within)
+        let recognised = pasted.named
         let scope = within.map { Self.narrow(recognised, to: $0) } ?? recognised
 
         // A passage asked of a Bible that hasn't got it is answered by saying
         // so, not from the rest of that Bible or in another's words.
-        if try await passageNotIn(query, named: recognised, within: within) != nil {
+        if try await passageNotIn(pasted.asked, named: recognised, within: within) != nil {
             return RAGRetrieval(
                 rows: [], scope: scope, within: within, tags: [], lexicalCalls: [], lexical: [], tagRows: [],
                 proximityMatch: "", proximityCall: nil, semanticAvailable: self.semantic != nil,
@@ -511,9 +513,10 @@ public actor Retrieval {
         // asked for only Calvin, and as honest when they asked it by naming
         // him, or a Bible (Captain, 2026-12-25).
         let authorAnswers = try await holdsUnits(within == nil ? scope.authorSourceIds : [])
-        if isScoped, within == nil, !authorAnswers,
-           ftsResults.isEmpty, tagResults.isEmpty, semanticUnits.isEmpty,
-           try await bibles(among: scope.sourceIds).isEmpty {
+        let isBibleAsked = within == nil && !scope.bibles.isEmpty
+        let bibleAnswers = try await !bibles(among: isBibleAsked ? scope.sourceIds : []).isEmpty
+        if isScoped, within == nil, !authorAnswers, !bibleAnswers,
+           ftsResults.isEmpty, tagResults.isEmpty, semanticUnits.isEmpty {
             let unscoped = try await lexicalSearch(query, limit: limit * 2)
             lexicalCalls += unscoped.calls
             ftsResults = unscoped.rows
@@ -604,27 +607,59 @@ public actor Retrieval {
         // them, and the verse is what they are about: it comes as well as them
         // and marked `isAskedAbout`, never in the place of one, and it is no
         // answer when there are none.
-        let (named, scripture) = try await namedScripture(query, named: recognised.bibles, within: within)
-        let namedIDs = Set(named.map(\.unitID))
-        let verses: [(row: ContentUnitRow, verses: String?)] = named.map { passage in
-            var row = passage.row
-            row.isAskedAbout = authorAnswers
-            return (row: row, verses: passage.verseLines)
+        let references = ScriptureReference.findAll(pasted.asked)
+        var (named, scripture) = try await namedScripture(references, named: recognised.bibles, within: within)
+        let citedCount = named.count
+        // A passage the reader pasted is what the question is about in the same
+        // way (`PastedText`), and comes next, ahead of those it cites itself. One
+        // that isn't by the author who is asked, or in the only Bibles that are,
+        // is marked as well.
+        if !DartText.equal(pasted.asked, query) {
+            (named, scripture) = try await namedScripture(
+                references + ScriptureReference.findAll(query), named: recognised.bibles, within: within)
         }
-        let others: [(row: ContentUnitRow, verses: String?)] = balanced
-            .filter { !namedIDs.contains($0.id) }
+        let keepsTo = authorAnswers || bibleAnswers && scope.traditionIds.isEmpty
+            && scope.sourceIds.allSatisfy(scope.bibles.contains)
+        let namedIDs = Set(named.map(\.unitID))
+        let quoted = pasted.passages.filter { !namedIDs.contains($0.id) }
+        let quotedIDs = Set(quoted.map(\.id))
+        typealias Item = (row: ContentUnitRow, verses: String?)
+        func leading(_ row: ContentUnitRow, _ text: String?, isAskedAbout: Bool) -> Item {
+            var row = row
+            row.isAskedAbout = isAskedAbout
+            return (row: row, verses: text)
+        }
+        func isTheirs(_ row: ContentUnitRow) -> Bool {
+            !keepsTo || row.sourceId.map { scope.sourceIds.contains($0) } ?? false
+        }
+        let verses = named.map { leading($0.row, $0.verseLines, isAskedAbout: authorAnswers) }
+        let cited = Array(verses.prefix(citedCount))
+        let citedInIt = Array(verses.dropFirst(citedCount))
+        let about = quoted.filter { !isTheirs($0) }.map { leading($0, $0.content, isAskedAbout: true) }
+        let theirs = quoted.filter(isTheirs).map { leading($0, $0.content, isAskedAbout: false) }
+        let others: [Item] = balanced
+            .filter { !namedIDs.contains($0.id) && !quotedIDs.contains($0.id) }
             .map { (row: $0, verses: nil) }
-        let ordered: [(row: ContentUnitRow, verses: String?)]
-        if authorAnswers {
-            ordered = others.isEmpty ? [] : verses + Array(others.prefix(limit))
-        } else {
-            ordered = Array((verses + others).prefix(limit))
+        var answers: [Item] = authorAnswers ? [] : cited
+        answers += theirs
+        if !authorAnswers { answers += citedInIt }
+        answers += others
+        answers = Array(answers.prefix(limit))
+        var ordered: [Item] = []
+        if !answers.isEmpty {
+            let first = authorAnswers ? 0 : citedCount
+            if authorAnswers { ordered += cited }
+            ordered += answers.prefix(first)
+            ordered += about
+            if authorAnswers { ordered += citedInIt }
+            ordered += answers.dropFirst(first)
         }
 
         // Replace each unit's full text with the chunk that best matches the
         // query. A unit can be 162 KB; handing the model its first N
         // characters means the relevant passage is usually not in the window.
-        // A chapter cited by verse carries the verses instead.
+        // A chapter cited by verse carries the verses instead, and a pasted
+        // passage the part that was pasted.
         let chunked = try await withBestChunks(ordered.filter { $0.verses == nil }.map(\.row), query: query)
         var chunkedByID: [Int: ContentUnitRow] = [:]
         for row in chunked { chunkedByID[row.id] = row }
@@ -652,17 +687,85 @@ public actor Retrieval {
         )
     }
 
+    /// What `question` has pasted into it, what it has `asked` besides, and whom
+    /// that names (`PastedText`): everything that says whom a question asks, or for
+    /// which passage of Scripture, goes by those. Each passage's content is cut to
+    /// where the pasted words begin. `within` keeps the passages to the reader's
+    /// choice, though one outside it is still known for a pasted one.
+    private nonisolated func pastedText(in question: String, within: LibraryScope? = nil) async throws
+        -> (asked: String, named: RecognisedEntities, passages: [ContentUnitRow]) {
+        let probes = PastedText.probes(question)
+        var hits: [Int: Int] = [:]
+        var works: [Int: Int] = [:]
+        if !probes.isEmpty {
+            let found = try await database.read { db in
+                try probes.flatMap { probe in
+                    try Row.fetchAll(db, sql: """
+                        SELECT cu.id, cu.source_id
+                        FROM content_fts fts
+                        JOIN content_units cu ON fts.rowid = cu.id
+                        WHERE content_fts MATCH ?
+                        ORDER BY fts.rowid
+                        LIMIT 200
+                        """, arguments: [probe]).map { (id: $0["id"] as Int, work: $0["source_id"] as Int?) }
+                }
+            }
+            for (id, work) in found {
+                hits[id, default: 0] += 1
+                works[id] = work
+            }
+        }
+        let likeliest = hits.keys.sorted { a, b in
+            hits[a]! == hits[b]! ? a < b : hits[a]! > hits[b]!
+        }
+        let isWithin = { (id: Int) -> Bool in
+            guard let within else { return true }
+            guard let work = works[id] else { return false }
+            return within.sourceIds.contains(work)
+        }
+        let candidates = OrderedSet(likeliest.prefix(PastedText.maxCandidates)
+            + likeliest.filter(isWithin).prefix(PastedText.maxCandidates))
+
+        var rows: [Int: ContentUnitRow] = [:]
+        var covers: [Int: PastedCover] = [:]
+        for row in try await unitsByIds(candidates.elements) {
+            guard let cover = PastedText.cover(question, row.content) else { continue }
+            rows[row.id] = row
+            covers[row.id] = cover
+        }
+        let choose = { (isAllowed: (Int) -> Bool) -> [Int] in
+            PastedText.choose(covers.filter { isAllowed($0.key) }
+                .map { (id: $0.key, date: rows[$0.key]?.dateComposed, cover: $0.value) })
+        }
+        let words = PastedText.ownWords(question, choose { _ in true }.compactMap { covers[$0] })
+        return (
+            asked: words.all,
+            named: PastedText.named(try await recogniser(), words),
+            passages: choose(isWithin).compactMap { id in
+                guard let row = rows[id], let cover = covers[id] else { return nil }
+                let end = min(cover.end, cover.start + AskQuoteCheck.excerptLength)
+                return row.withContent(AskQuoteCheck.excerpt(
+                    row.content, QuoteMatch(.exact, range: cover.start..<end)))
+            }
+        )
+    }
+
     /// The authors a question named who have works on the device, and so the
     /// only ones `searchForRAG` answers it from.
     public func authorsAnswering(_ query: String) async throws -> [String] {
-        let named = try await recogniser().recognise(query)
+        let named = try await pastedText(in: query).named
         return try await holdsUnits(named.authorSourceIds) ? named.authors : []
     }
 
     /// The Bibles a question asks that are on the device, as a sentence names
     /// them ("the Darby Translation"). It is answered from them in the same way.
     public func biblesAnswering(_ query: String) async throws -> [String] {
-        try await bibles(among: recogniser().recognise(query).sourceIds)
+        try await bibles(among: pastedText(in: query).named.sourceIds)
+    }
+
+    /// The Bibles `question` names, in its order.
+    func biblesNamed(_ question: String) async throws -> [Int] {
+        try await pastedText(in: question).named.bibles
     }
 
     private static let bibleTitle = "The Holy Bible: "
@@ -703,12 +806,12 @@ public actor Retrieval {
     /// each of them in every Bible it names.
     public static let maxNamedScripture = 3
 
-    /// The chapters `query` names (`ScriptureReference.findAll`), the first
+    /// The chapters of `references` (`ScriptureReference.findAll`), the first
     /// `maxNamedScripture` distinct ones that exist, in the Bibles it asks for
     /// (`biblesFor`); with every lookup made.
-    private nonisolated func namedScripture(_ query: String, named: [Int], within: LibraryScope?) async throws
-        -> ([ScripturePassage], [ScriptureLookup]) {
-        let references = ScriptureReference.findAll(query)
+    private nonisolated func namedScripture(
+        _ references: [ScriptureReference], named: [Int], within: LibraryScope?
+    ) async throws -> ([ScripturePassage], [ScriptureLookup]) {
         if references.isEmpty { return ([], []) }
         let bibles = try await biblesFor(named, within: within)
         let orKingJames = try await givesWay(named, within: within)
@@ -732,8 +835,8 @@ public actor Retrieval {
 
     /// What `retrieve` puts first for `query`.
     func namedScripture(_ query: String, within: LibraryScope? = nil) async throws -> [ScripturePassage] {
-        let named = try await recogniser().recognise(query).bibles
-        return try await namedScripture(query, named: named, within: within).0
+        let named = try await pastedText(in: query, within: within).named.bibles
+        return try await namedScripture(ScriptureReference.findAll(query), named: named, within: within).0
     }
 
     /// What a question asks a Bible for that it hasn't got: the passages, and
@@ -747,21 +850,24 @@ public actor Retrieval {
     /// `PassageNotFound` for `query`. Nil when one of them has one of the
     /// passages, or when somebody else is asked about them.
     public func passageNotFound(_ query: String, within: LibraryScope? = nil) async throws -> PassageNotFound? {
-        try await passageNotIn(query, named: recogniser().recognise(query), within: within)
+        let pasted = try await pastedText(in: query, within: within)
+        return try await passageNotIn(pasted.asked, named: pasted.named, within: within)
     }
 
-    private nonisolated func passageNotIn(_ query: String, named: RecognisedEntities,
+    /// As `passageNotFound`, for what the question has `asked`.
+    private nonisolated func passageNotIn(_ asked: String, named: RecognisedEntities,
                                           within: LibraryScope?) async throws -> PassageNotFound? {
         guard !named.bibles.isEmpty, named.traditionIds.isEmpty,
               named.sourceIds.allSatisfy(named.bibles.contains) else { return nil }
         var passages: [String] = []
-        for reference in ScriptureReference.findAll(query) where !passages.contains(reference.display) {
+        let references = ScriptureReference.findAll(asked)
+        for reference in references where !passages.contains(reference.display) {
             passages.append(reference.display)
         }
         if passages.isEmpty { return nil }
         let here = try await onDevice(named.bibles, within: within)
         if here.isEmpty { return nil }
-        guard try await namedScripture(query, named: named.bibles, within: within).0.isEmpty else { return nil }
+        guard try await namedScripture(references, named: named.bibles, within: within).0.isEmpty else { return nil }
         return PassageNotFound(passages: passages, bibles: here.map { NamedBible.name($0.title) })
     }
 
@@ -770,9 +876,9 @@ public actor Retrieval {
     /// only the one, or "Romans 3:28 in the King James and the Septuagint".
     /// Passages that the same Bibles lack are together.
     public func passagesLacking(_ query: String, within: LibraryScope? = nil) async throws -> [PassageNotFound] {
-        let references = ScriptureReference.findAll(query)
-        if references.isEmpty { return [] }
-        return try await lacking(references, in: recogniser().recognise(query).bibles, within: within)
+        if ScriptureReference.findAll(query).isEmpty { return [] }
+        let pasted = try await pastedText(in: query, within: within)
+        return try await lacking(ScriptureReference.findAll(pasted.asked), in: pasted.named.bibles, within: within)
     }
 
     private nonisolated func lacking(_ references: [ScriptureReference], in named: [Int],
@@ -935,7 +1041,7 @@ public actor Retrieval {
     /// about the King James's words.
     public func passageToPin(_ reference: ScriptureReference, from question: String,
                              within: LibraryScope? = nil) async throws -> ScripturePassage? {
-        let named = try await recogniser().recognise(question).bibles
+        let named = try await biblesNamed(question)
         let bibles = try await biblesFor(named, within: within)
         // Of two that number it differently, the one whose number was typed.
         for slug in bibles.filter({ !VerseNumbers.greekNumbered.contains($0) }) + bibles.filter(VerseNumbers.greekNumbered.contains) {

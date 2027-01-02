@@ -30,7 +30,7 @@ class Citation {
   final String? tradition;
   final String? sourceUrl;
 
-  /// Whether this is the Scripture the question asks a named author about,
+  /// Whether this is what the question asks a named author about,
   /// rather than one of the author's passages: labelled so, and never read as
   /// what the author says ([DatabaseService.askedAbout]).
   final bool askedAbout;
@@ -268,9 +268,10 @@ class ChatPrompt {
         '${closingInstruction(passages.length)}';
   }
 
-  /// Which sources are the Scripture the question asks a named author about,
-  /// or nothing when none is. Handed a verse and four passages of Luther under
-  /// equal headings, a model gives the verse's words as Luther's.
+  /// Which sources are what the question asks a named author or Bible about, a
+  /// verse or a passage pasted into it, or nothing when none is. Handed a verse and four
+  /// passages of Luther under equal headings, a model gives the verse's words as
+  /// Luther's.
   static String askedAboutSentence(List<Citation> citations) {
     final numbers = [
       for (var i = 0; i < citations.length; i++)
@@ -278,17 +279,17 @@ class ChatPrompt {
     ];
     if (numbers.isEmpty) return '';
     if (numbers.length == 1) {
-      return 'Source ${numbers.single} is the passage of Scripture the '
-          'question asks about, given so that it can be read. It is not the '
-          'words of the author the question names: take what that author says '
-          'only from the other sources.\n\n';
+      return 'Source ${numbers.single} is the passage the question '
+          'asks about, given so that it can be read. It is not the '
+          'words of the author or the Bible the question names: take what '
+          'those say only from the other sources.\n\n';
     }
     final list = '${numbers.sublist(0, numbers.length - 1).join(', ')} and '
         '${numbers.last}';
-    return 'Sources $list are the passages of Scripture the question asks '
+    return 'Sources $list are the passages the question asks '
         'about, given so that they can be read. They are not the words of the '
-        'author the question names: take what that author says only from the '
-        'other sources.\n\n';
+        'author or the Bible the question names: take what those say only from '
+        'the other sources.\n\n';
   }
 
   /// The last thing the model reads before it answers: stay inside these

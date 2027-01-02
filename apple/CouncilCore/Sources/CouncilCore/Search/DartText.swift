@@ -11,6 +11,8 @@
 //   the ports key on code units or scalars instead of `String`.
 // - Swift splits `"\r\n"` as one Character; Dart's `split('\n')` splits the
 //   code unit.
+// - The Dart VM has the case tables of Unicode 5.1, and Swift those of the
+//   system it runs on: U+A792 'Ꞓ' has a small letter in one and not the other.
 // - Swift's `lowercased()` uses the full Unicode mapping; the Dart VM maps
 //   code point to code point (the simple mapping). They differ on U+0130 'İ',
 //   which Swift lowercases to "i" + U+0307 and Dart to "i" — and the entity
@@ -35,12 +37,20 @@ enum DartText {
             }
             return scalar
         }
+        if scalar.value >= 0x250, !hasDartCase(scalar) { return scalar }
         let mapped = scalar.properties.lowercaseMapping.unicodeScalars
         if mapped.count == 1 { return mapped.first! }
         // The one unconditional multi-scalar lowercase mapping is U+0130,
         // whose simple mapping is plain "i".
         if scalar.value == 0x130 { return "i" }
         return scalar
+    }
+
+    /// Whether the Dart VM's case tables, those of Unicode 5.1, know `scalar`.
+    private static func hasDartCase(_ scalar: Unicode.Scalar) -> Bool {
+        guard let age = scalar.properties.age, age.major < 5 || age.major == 5 && age.minor <= 1 else { return false }
+        // Cherokee was there, without its small letters.
+        return !(0x13A0...0x13F5).contains(scalar.value)
     }
 
     /// The code units Dart's `String.trim`/`trimRight` treat as whitespace.

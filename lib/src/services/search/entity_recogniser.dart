@@ -2871,9 +2871,67 @@ class EntityRecogniser {
       '(?:[\\s,;:()\\[\\]\u2013\u2014-]|\\b(?:according to|and|from|in|the))+\$',
       caseSensitive: false);
 
+  /// How many words the whole of a title has when it is no ordinary phrase, as
+  /// "all of grace" may be.
+  static const _wholeTitle = 4;
+
+  /// What comes between a title and what explains it: "The Institutes of the
+  /// Christian Religion (1559)".
+  static final _explaining = RegExp('[:;(\\[]');
+
+  /// The words of the traditions and works that a question names as such, "the
+  /// eastern orthodox tradition" and "the second helvetic confession", and not
+  /// of those whose words only stand here and there in it. [tokens] are the
+  /// telling ones of its [words].
+  Set<String> _namedAsSuch(
+      List<_Sentence> sentences, List<String> words, Set<String> tokens) {
+    final found = <String>{};
+    for (final sentence in sentences) {
+      for (final name in sentence.names) {
+        final own = sentence.words.sublist(name.start, name.end).map(_plain);
+        if (own.every((word) =>
+            _traditionTokens.containsKey(word) || _ofTradition.contains(word))) {
+          found.addAll(own);
+        }
+      }
+    }
+    for (final id in _worksNamedBy(tokens)) {
+      final title = _questionWords(_sourceNames[id]!);
+      // The whole of it, without its article and what explains it.
+      final first = const {'a', 'an', 'the'}.contains(title.firstOrNull) ? 1 : 0;
+      final last = _questionWords(_sourceNames[id]!.split(_explaining).first).length;
+      for (var at = 0; at < words.length; at++) {
+        for (var from = 0; from < title.length; from++) {
+          bool isSame(int i) =>
+              at + i < words.length &&
+              from + i < title.length &&
+              _plain(words[at + i]) == _plain(title[from + i]);
+          if (at > 0 && from > 0 && isSame(-1)) continue;
+          var length = 0;
+          while (isSame(length)) {
+            length++;
+          }
+          if (length < 2) continue;
+          final run = words.sublist(at, at + length);
+          final isWhole = last - first >= _wholeTitle &&
+              from <= first &&
+              from + length >= last;
+          if (!isWhole && !run.any(_kindsOfWork.contains)) continue;
+          final own = _asTitled(run.join(' '));
+          if (_worksNamedBy(own).contains(id)) found.addAll(own);
+        }
+      }
+    }
+    return found;
+  }
+
   /// Resolve whatever [query] names. Returns empty when it names nothing,
   /// which is the common case and must stay cheap.
-  RecognisedEntities recognise(String query) {
+  ///
+  /// [own] is [query] without what may only be quoted in it ([PastedText]).
+  /// Outside it a tradition or a work has to be named as such, since enough
+  /// words of anything have most of some title among them.
+  RecognisedEntities recognise(String query, {String? own}) {
     final tokens = _asTitled(query);
     if (tokens.isEmpty) return const RecognisedEntities();
 
@@ -2906,9 +2964,13 @@ class EntityRecogniser {
 
     // A name given in full wins its words: "Eastern Catholic" is one
     // tradition, not Eastern Orthodox plus Catholic.
-    final unclaimed = {...tokens};
+    final titling = own == null || own == query
+        ? tokens
+        : tokens.intersection(
+            {..._asTitled(own), ..._namedAsSuch(sentences, words, tokens)});
+    final unclaimed = {...titling};
     for (final MapEntry(key: id, value: phrase) in _traditionPhrases.entries) {
-      if (tokens.containsAll(phrase) && phrase.every(isVoice)) {
+      if (titling.containsAll(phrase) && phrase.every(isVoice)) {
         unclaimed.removeAll(phrase);
         nameWords.addAll(phrase);
         if (traditionIds.add(id)) labels.add(_traditionNames[id]!);
@@ -3009,7 +3071,7 @@ class EntityRecogniser {
         !others.contains(token) &&
         words.any((word) => word == token || _plain(word) == token);
     final namedWorks = _worksNamedBy(
-        tokens.where((token) => isVoice(token) && !isOfEdition(token)));
+        titling.where((token) => isVoice(token) && !isOfEdition(token)));
 
     // Naming many works at once is naming a topic. An author scope is exempt:
     // it legitimately covers dozens of works.
