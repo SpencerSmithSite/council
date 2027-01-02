@@ -41,19 +41,13 @@ void main() {
     return dot;
   }
 
-  test('produces a normalized vector of the expected width', () async {
-    final vector = await encoder.encode('How is a person saved?');
-
-    expect(vector.length, QueryEncoder.dims);
-    final norm = math.sqrt(cosine(vector, vector));
-    expect(norm, closeTo(1.0, 0.01),
-        reason: 'corpus vectors are L2-normalized; queries must be too');
-  });
-
-  test('places related questions nearer than unrelated ones', () async {
-    // The encoder could return well-formed vectors that encode nothing useful.
-    // This is the cheapest check that it encodes *meaning*.
+  test('encodes normalized vectors and places related questions nearer',
+      () async {
     final saved = await encoder.encode('How is a person saved?');
+    expect(saved.length, QueryEncoder.dims);
+    expect(math.sqrt(cosine(saved, saved)), closeTo(1.0, 0.01),
+        reason: 'corpus vectors are L2-normalized; queries must be too');
+
     final justified = await encoder.encode('justification by faith alone');
     final bishops = await encoder.encode('how many bishops ordain a bishop');
 

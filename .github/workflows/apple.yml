@@ -127,7 +127,13 @@ jobs:
       - name: Metal toolchain
         run: |
           if ! xcodebuild -showComponent MetalToolchain 2>/dev/null | grep -q 'Status: installed'; then
-            xcodebuild -downloadComponent MetalToolchain
+            for delay in 0 5 15; do
+              sleep "$delay"
+              if xcodebuild -downloadComponent MetalToolchain; then
+                exit 0
+              fi
+            done
+            exit 1
           fi
 
       # project.yml is the source of truth and the .xcodeproj is generated
