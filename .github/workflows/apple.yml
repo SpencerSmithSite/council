@@ -77,7 +77,7 @@ permissions:
 
 jobs:
   build:
-    name: ${{ matrix.platform == 'macOS' && 'Test on macOS' || format('Build for {0}', matrix.platform) }}
+    name: ${{ matrix.name }}
     # Only a pull request has a draft setting; every other event goes ahead.
     if: github.event.pull_request.draft != true
     strategy:
@@ -87,11 +87,11 @@ jobs:
         # and for a pull request or a push to main the macOS tests. MLX compiles
         # Metal kernels per SDK, and the Simulator build cannot exercise the iOS
         # device kernels or run the local MLX backend, so iOS has two builds.
-        platform: >-
+        name: >-
           ${{ fromJSON(
-          github.event_name == 'schedule' && '["iOS Simulator", "iOS"]' ||
-          inputs.builds == 'all' && '["macOS", "iOS Simulator", "iOS"]' ||
-          '["macOS"]') }}
+          github.event_name == 'schedule' && '["Build for iOS Simulator", "Build for iOS"]' ||
+          inputs.builds == 'all' && '["Test on macOS", "Build for iOS Simulator", "Build for iOS"]' ||
+          '["Test on macOS"]') }}
     # The app's deployment target is 26, but it builds against the 27 SDKs:
     # FoundationModelsBackend names LanguageModelError, which only the iOS and
     # macOS 27 SDKs have (behind #available, so it still runs on 26). The
@@ -135,7 +135,7 @@ jobs:
       # hand edit in Xcode that project.yml doesn't know about can't land and
       # then vanish at the next regeneration.
       - name: Project matches project.yml
-        if: matrix.platform == 'macOS'
+        if: matrix.name == 'Test on macOS'
         run: |
           brew install xcodegen
           cd apple && xcodegen generate --quiet
@@ -148,10 +148,15 @@ jobs:
 
       # The macOS test action builds the app and runs the scheme's tests,
       # including CouncilCore and the shared golden fixtures.
-      - name: ${{ matrix.platform == 'macOS' && 'Test on macOS' || format('Build for {0}', matrix.platform) }}
+      - name: ${{ matrix.name }}
         env:
-          XCODE_ACTION: ${{ matrix.platform == 'macOS' && 'test' || 'build' }}
-          XCODE_DESTINATION: ${{ matrix.platform == 'macOS' && 'platform=macOS' || format('generic/platform={0}', matrix.platform) }}
+          XCODE_ACTION: ${{ matrix.name == 'Test on macOS' && 'test' || 'build' }}
+          XCODE_DESTINATION: >-
+            ${{ fromJSON('{
+            "Test on macOS": "platform=macOS",
+            "Build for iOS Simulator": "generic/platform=iOS Simulator",
+            "Build for iOS": "generic/platform=iOS"
+            }')[matrix.name] }}
         run: >
           xcodebuild "$XCODE_ACTION"
           -project apple/Council.xcodeproj -scheme Council
