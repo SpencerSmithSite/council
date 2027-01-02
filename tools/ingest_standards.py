@@ -26,17 +26,27 @@ disqualified Schaff's *Creeds of Christendom*, and the standard has to hold in
 both cases. It also, alone among the three CCEL files, declares no rights at
 all. The Confession stays unprovenanced until a clean edition is found.
 
+The two catechisms' Scripture proofs, which CCEL's texts leave out, are set
+under each answer from `tools/data/westminster_proofs.json`; how they were read
+from the Church of Scotland's printed editions is in
+`ingest_westminster_proofs.py`.
+
     python3 tools/ingest_standards.py fetch
     python3 tools/ingest_standards.py parse
+    python3 tools/ingest_standards.py proofs   # the proofs alone, into the
+                                               # units file as it stands
 """
 
 import argparse
+import json
 import re
 import sys
 import time
 from pathlib import Path
 
 import units_file
+from ingest_westminster_proofs import load as load_proofs
+from scripture_refs import proofs as proofs_paragraph
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache"
@@ -58,6 +68,7 @@ SOURCES = [
         "collection": "Christian Classics Ethereal Library",
         "rights": "Public Domain",
         "parser": "catechism",
+        "proofs": "shorter",
         "count": 107,
     },
     {
@@ -70,6 +81,7 @@ SOURCES = [
         "collection": "Christian Classics Ethereal Library",
         "rights": "Public Domain",
         "parser": "catechism",
+        "proofs": "larger",
         "count": 196,
     },
     {
@@ -285,17 +297,45 @@ def parse_articles(text, count=39):
     return units
 
 
+def set_proofs(units, lists):
+    """Set each question's proofs as the last paragraph of its unit.
+
+    What is there already stays as it is, character for character: readers'
+    highlights are kept against it. A unit that has its proofs is given them
+    afresh, so this can be run again.
+    """
+    for unit in units:
+        paragraphs = unit["content"].split("\n\n")
+        if len(paragraphs) not in (2, 3):
+            sys.exit(f"REFUSED: question {unit['number']} isn't a question and "
+                     f"an answer ({len(paragraphs)} paragraphs)")
+        citations = lists.get(unit["number"])
+        unit["content"] = "\n\n".join(
+            paragraphs[:2] + ([proofs_paragraph(citations)] if citations else []))
+
+
 PARSERS = {"catechism": parse_catechism, "articles": parse_articles}
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["fetch", "parse"])
+    parser.add_argument("command", choices=["fetch", "parse", "proofs"])
     args = parser.parse_args()
 
     if args.command == "fetch":
         for source in SOURCES:
             fetch(source)
+        return
+
+    lists = load_proofs()
+    if args.command == "proofs":
+        documents = json.loads(UNITS.read_text(encoding="utf-8"))
+        for document in documents:
+            for source in SOURCES:
+                if document["title"] == source["title"] and "proofs" in source:
+                    set_proofs(document["units"], lists[source["proofs"]])
+        units_file.write(UNITS, documents)
+        print(f"Wrote {UNITS}")
         return
 
     documents = []
@@ -307,6 +347,8 @@ def main():
         text = path.read_text(encoding="utf-8", errors="replace")
         assert_rights(source, text)
         units = PARSERS[source["parser"]](text, source["count"])
+        if "proofs" in source:
+            set_proofs(units, lists[source["proofs"]])
 
         chars = sum(len(u["content"]) for u in units)
         print(f"{source['title']:42} {len(units):4} units  {chars:7} chars")

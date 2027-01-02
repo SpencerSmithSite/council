@@ -396,6 +396,38 @@ private func fixture() throws -> DatabaseQueue {
         #expect(asked.first?.isAskedAbout == true)
     }
 
+    @Test func aSectionOfTheWestminsterConfessionIsGivenOnce() async throws {
+        let database = try fixture()
+        try await database.write { db in
+            for (id, title, end) in [
+                (978, "The Westminster Confession of Faith", ""),
+                (1698, "The Westminster Confession with Proofs", "\n\nRom. 8:30; Rom. 3:24."),
+            ] {
+                try db.execute(sql: "INSERT INTO sources (id, title, tradition_id) VALUES (?, ?, 1)",
+                               arguments: [id, title])
+                for (unit, section, content) in [
+                    (id * 10 + 1, "11.1. Of Justification", "God freely justifieth, by pardoning their sins."),
+                    (id * 10 + 5, "11.5. Of Justification", "God doth continue pardoning the sins of the justified."),
+                ] {
+                    try db.execute(sql: """
+                        INSERT INTO content_units (id, source_id, sequence, title, content) VALUES (?, ?, ?, ?, ?)
+                        """, arguments: [unit, id, unit, section, content + end])
+                    try db.execute(sql: "INSERT INTO content_fts (rowid, content, title) VALUES (?, ?, ?)",
+                                   arguments: [unit, content + end, section])
+                }
+            }
+        }
+        let retrieval = Retrieval(database: database)
+        func ids(_ question: String) async throws -> [Int] {
+            try await retrieval.searchForRAG(question, limit: 6).map(\.id).sorted()
+        }
+        #expect(try await ids("pardoning sins").map { $0 % 10 }.sorted() == [1, 5])
+        #expect(try await ids("What does the Westminster Confession with Proofs say about pardoning sins?")
+            == [16981, 16985])
+        #expect(try await ids("Compare the 1647 Westminster Confession with the 1690 one on pardoning sins")
+            == [9781, 9785, 16981, 16985])
+    }
+
     @Test func aNamedBibleWithoutThePassageSaysSo() async throws {
         let database = try fixtureWithScripture()
         try await database.write { db in

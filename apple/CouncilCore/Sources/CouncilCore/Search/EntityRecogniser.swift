@@ -175,6 +175,46 @@ public struct EntityRecogniser: Sendable {
         "peter", "samuel", "stephen", "syrian",
     ]
 
+    /// The Westminster Confession, which the library has in two editions that
+    /// say the same section by section: as the Scottish Parliament ratified it,
+    /// and the Assembly's own text with its Scripture proofs. With each, the
+    /// words of a question that ask for that one, its years as the library shows
+    /// them among them.
+    private static let editions: [(title: String, asked: Set<String>)] = [
+        (title: "The Westminster Confession of Faith", asked: ["1646", "1690"]),
+        (title: "The Westminster Confession with Proofs", asked: ["1647", "proof", "proofs", "prooftexts"]),
+    ]
+
+    /// Whose name "Westminster" is as well, and whose other works a question
+    /// that asks for one edition of the Confession does not.
+    private static let assembly = "Westminster Assembly"
+
+    /// Which section of the Westminster Confession a passage is, "11.1" in
+    /// either edition, or nil where it is of another work.
+    static func confessionSection(sourceTitle: String?, title: String?) -> String? {
+        guard let sourceTitle, let title,
+              editions.contains(where: { DartText.equal($0.title, sourceTitle) }),
+              let space = title.utf8.firstIndex(of: UInt8(ascii: " ")) else { return nil }
+        let number = title[..<space].split(separator: ".", omittingEmptySubsequences: false)
+        let isNumber = { (part: Substring) in
+            !part.isEmpty && part.utf8.allSatisfy { (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0) }
+        }
+        guard number.count == 3, number[2].isEmpty, isNumber(number[0]), isNumber(number[1]) else { return nil }
+        return "\(number[0]).\(number[1])"
+    }
+
+    /// Whether `named` asks for the Westminster Confession in both editions, to
+    /// set them side by side.
+    func comparesEditions(_ named: RecognisedEntities) -> Bool {
+        Self.editions.allSatisfy { edition in
+            named.sourceIds.contains { isTitled($0, edition.title) }
+        }
+    }
+
+    private func isTitled(_ id: Int, _ title: String) -> Bool {
+        sourceNames[id].map { DartText.equal($0, title) } ?? false
+    }
+
     /// How much of a work's title a question must use before it counts as
     /// naming that work.
     ///
@@ -1266,7 +1306,33 @@ public struct EntityRecogniser: Sendable {
             }
         }
         ofEdition.subtract(others)
-        let namedWorks = worksNamed(by: tokens.filter { isVoice($0) && !ofEdition.contains($0) })
+        var namedWorks = worksNamed(by: tokens.filter { isVoice($0) && !ofEdition.contains($0) })
+
+        // The Westminster Confession is answered from one edition: the one the
+        // question asks for, and then not from the Assembly's other works, or
+        // else the first. Both only where it asks for both.
+        let editions = Self.editions.compactMap { edition in
+            namedWorks.first { isTitled($0, edition.title) }
+        }
+        if editions.count == Self.editions.count {
+            let saysWithout = words.contains("without")
+            let asked = Self.editions.map { edition in
+                words.filter { word in
+                    // "The Westminster Confession without the proofs".
+                    isVoice(word) && edition.asked.contains(word)
+                        && !(saysWithout && word.hasPrefix("proof"))
+                }
+            }
+            let asksForOne = asked.contains { !$0.isEmpty }
+            for (at, id) in editions.enumerated() {
+                if asksForOne ? asked[at].isEmpty : at > 0 { namedWorks.remove(contentsOf: [id]) }
+                nameWords.formUnion(asked[at])
+            }
+            if asksForOne, let label = labels.firstIndex(where: { DartText.equal($0, Self.assembly) }) {
+                labels.remove(at: label)
+                sourceIds.remove(contentsOf: authorSources[ExactString(Self.assembly)]!)
+            }
+        }
 
         // Naming many works at once is naming a topic. An author scope is
         // exempt: it legitimately covers dozens of works.

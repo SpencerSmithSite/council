@@ -264,7 +264,11 @@ is listed under *Wanted, with no clean text anywhere* above.
   Calvin's *Institutes* and 45 volumes of his commentaries; Matthew Henry's
   unabridged *Commentary on the Whole Bible*; Jonathan Edwards; Thomas Manton;
   Charles Hodge's *Systematic Theology*; Albert Barnes' *Notes*; Knox, Watson,
-  Flavel, Charnock, Andrew Murray. Then, from 2026-07-27: **John Owen, all 31
+  Flavel, Charnock, Andrew Murray. *(2026-12-28: the Scripture proofs of the
+  Heidelberg and the two Westminster catechisms, and the Westminster Confession
+  of 1647 with its own as a separate work, are built and not loaded or
+  published: `docs/handoff-2026-12-28-westminster-heidelberg-proofs.md`.)*
+  Then, from 2026-07-27: **John Owen, all 31
   works** from Goold's edition — *The Death of Death*, *Pneumatologia*,
   *Communion with God*, *Of the Mortification of Sin*, *Of Temptation*,
   *Vindiciæ Evangelicæ*, the sermons.
@@ -2056,9 +2060,10 @@ Sources that would feed these are in SOURCES.md, under *Candidate sources*.
         citation as an action on it.
       - **Our text of these has lost its proofs, or never had them**, so there
         is nothing to open until they are put back from an edition that prints
-        them: the Westminster Confession, Larger Catechism and Shorter
-        Catechism, the Heidelberg (four answers cite a verse in passing), the
-        Canons of Dort (partly), the Genevan Catechism, the Thirty-Nine and the
+        them: the Westminster Confession of 1690, ~~Larger Catechism and Shorter
+        Catechism, the Heidelberg (four answers cite a verse in passing)~~
+        (built 2026-12-28, with the Confession of 1647 beside the older one, and
+        not yet published), the Canons of Dort (partly), the Genevan Catechism, the Thirty-Nine and the
         Irish Articles, the Scots Confession, the Savoy Declaration, the New
         Hampshire Confession and the Baltimore Catechism Nos. 1 to 3. Not every
         one was checked against a printed edition.

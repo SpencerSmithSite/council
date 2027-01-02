@@ -25,6 +25,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
+from scripture_refs import without_proofs
+
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "assets" / "theology.db"
 OUT = ROOT / "assets" / "daily_catechism.json"
@@ -73,11 +75,12 @@ def _units(db: sqlite3.Connection, slug: str):
 
 def numbered_blank_line(db, slug):
     """Westminster: "Question N" units, the question and answer a blank line
-    apart. A few questions in the Larger lack their question mark."""
+    apart, and the answer's Scripture proofs, which Home leaves out, another.
+    A few questions in the Larger lack their question mark."""
     source_id, units = _units(db, slug)
     out = []
     for unit_id, number, _title, content in units:
-        question, _, answer = content.partition("\n\n")
+        question, _, answer = without_proofs(content).partition("\n\n")
         if not answer:
             raise SystemExit(f"{slug} Q{number}: no blank line between Q and A")
         question = _clean(question)
@@ -90,11 +93,12 @@ def numbered_blank_line(db, slug):
 
 def numbered_question_mark(db, slug):
     """Heidelberg: "Question N" units, the answer following the first
-    question mark on the same line."""
+    question mark on the same line. Home leaves out the Scripture proofs that
+    follow it."""
     source_id, units = _units(db, slug)
     out = []
     for unit_id, number, _title, content in units:
-        text = _clean(content)
+        text = _clean(without_proofs(content))
         cut = text.find("? ")
         if cut < 0:
             raise SystemExit(f"{slug} Q{number}: no question mark")

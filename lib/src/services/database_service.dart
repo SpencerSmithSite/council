@@ -834,9 +834,20 @@ class DatabaseService {
     );
     onFused?.call(fused);
 
+    // The Westminster Confession is in the library twice, with its Scripture
+    // proofs and without. A section of it takes one place in the answer, in
+    // whichever edition ranked first, unless the question compares the two.
+    final comparesEditions = (await recogniser).comparesEditions(recognised);
+    final sections = <String>{};
+    bool isRepeated(Map<String, dynamic> row) {
+      final section = EntityRecogniser.confessionSection(
+          row['source_title'] as String?, row['title'] as String?);
+      return section != null && !comparesEditions && !sections.add(section);
+    }
+
     final combined = [
       for (final id in fused)
-        if (byId[id] != null) byId[id]!,
+        if (byId[id] case final row? when !isRepeated(row)) row,
     ];
 
     // Spread the results across sources and traditions before truncating.

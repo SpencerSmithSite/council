@@ -275,6 +275,35 @@ void main() {
       expect(await db.authorsAnswering('what do Catholics say?'), isEmpty);
     });
 
+    test('a section of the Westminster Confession is given once', () async {
+      const older = 'The Westminster Confession of Faith';
+      const newer = 'The Westminster Confession with Proofs';
+      for (final (id, title) in [(978, older), (1698, newer)]) {
+        await corpus.insert(
+            'sources', {'id': id, 'title': title, 'tradition_id': 1});
+        final end = title == newer ? '\n\nRom. 8:30; Rom. 3:24.' : '';
+        await unit(id * 10 + 1, id, '11.1. Of Justification',
+            'God freely justifieth, by pardoning their sins.$end');
+        await unit(id * 10 + 2, id, '11.5. Of Justification',
+            'God doth continue pardoning the sins of the justified.$end');
+      }
+      Future<List<String>> sections(String question) async => [
+            for (final row in await db.searchForRAG(question, limit: 6))
+              '${row['source_title'] == newer ? 'new' : 'old'} '
+                  '${(row['title'] as String).split(' ').first}',
+          ];
+      final open = await sections('pardoning sins');
+      expect(open.map((s) => s.split(' ').last), unorderedEquals(['11.1.', '11.5.']));
+      expect(
+          await sections(
+              'What does the Westminster Confession with Proofs say about pardoning sins?'),
+          unorderedEquals(['new 11.1.', 'new 11.5.']));
+      expect(
+          await sections(
+              'Compare the 1647 Westminster Confession with the 1690 one on pardoning sins'),
+          unorderedEquals(['new 11.1.', 'new 11.5.', 'old 11.1.', 'old 11.5.']));
+    });
+
     test('nothing else answers when a named Bible says nothing of it',
         () async {
       for (final (id, title, author, text) in [
